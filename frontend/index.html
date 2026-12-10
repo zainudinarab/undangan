@@ -613,7 +613,7 @@
                 <span
                   class="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 rounded-full font-bold shrink-0"
                   :class="activeSession === ses.id ? 'bg-emerald-500 text-white' : 'bg-white text-slate-600'"
-                  x-text="sessionCount(ses.id)"
+                  x-text="sessionCountLabel(ses.id)"
                 ></span>
               </button>
             </template>
@@ -623,7 +623,7 @@
         <!-- Print Heading Board -->
         <div class="hidden print:block p-6 pb-2">
           <h1 class="text-xl font-bold">Daftar Tamu UndanganKu — <span x-text="sessionLabel(activeSession)"></span></h1>
-          <p class="text-sm text-slate-600">Total sesi ini: <span x-text="sessionCount(activeSession)"></span> tamu</p>
+          <p class="text-sm text-slate-600">Total sesi ini: <span x-text="sessionCountLabel(activeSession)"></span> tamu</p>
         </div>
 
         <main
@@ -674,7 +674,7 @@
                     <span
                       class="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 rounded-full font-bold shrink-0"
                       :class="activeSession === ses.id ? 'bg-emerald-500 text-white' : 'bg-white text-slate-600'"
-                      x-text="sessionCount(ses.id)"
+                      x-text="sessionCountLabel(ses.id)"
                     ></span>
                   </button>
                 </template>
@@ -790,7 +790,7 @@
                         ></button>
                         <span
                           class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200"
-                          x-text="sec.items.length"
+                          x-text="invitedItemsCount(sec.items) + '/' + sec.items.length"
                         ></span>
                       </div>
                     </div>

@@ -563,6 +563,37 @@
         return total;
       },
 
+      sessionInvitedCount(sessionId) {
+        var idx = this.getFilteredBoardIndex();
+        var rawGroups = toRaw(this.groups);
+        var invited = 0;
+        for (var i = 0; i < rawGroups.length; i++) {
+          var g = rawGroups[i];
+          if (g.session === sessionId) {
+            var list = idx.allByGroup[g.id];
+            if (list) {
+              for (var j = 0; j < list.length; j++) {
+                if (list[j] && list[j].is_invited) invited += 1;
+              }
+            }
+          }
+        }
+        return invited;
+      },
+
+      sessionCountLabel(sessionId) {
+        return this.sessionInvitedCount(sessionId) + '/' + this.sessionCount(sessionId);
+      },
+
+      invitedItemsCount(items) {
+        var list = items || [];
+        var count = 0;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].is_invited) count += 1;
+        }
+        return count;
+      },
+
       groupsInSession(sessionId) {
         return this.groups.filter(function (g) {
           return g.session === sessionId;
