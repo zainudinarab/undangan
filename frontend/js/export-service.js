@@ -329,8 +329,72 @@
       });
   }
 
+  function exportInvitedExcel(groups, guests) {
+    var stamp = dateStamp();
+    var invitedGuests = (guests || []).filter(function (g) {
+      return Boolean(g.is_invited);
+    });
+    var rows = buildExportRows(groups, invitedGuests, null);
+
+    if (typeof global.XLSX !== 'undefined') {
+      var wb = global.XLSX.utils.book_new();
+      var cols = [
+        { wch: 6 },
+        { wch: 15 },
+        { wch: 24 },
+        { wch: 28 },
+        { wch: 40 },
+        { wch: 16 },
+        { wch: 36 },
+        { wch: 22 },
+        { wch: 16 },
+        { wch: 18 },
+        { wch: 24 },
+      ];
+      var ws = global.XLSX.utils.json_to_sheet(
+        rows.length ? rows : [{ Info: 'Belum ada tamu yang ditandai Diundang' }]
+      );
+      ws['!cols'] = cols;
+      global.XLSX.utils.book_append_sheet(wb, ws, 'Yang Diundang');
+
+      var filename = 'UndanganKu-Diundang-' + stamp + '.xlsx';
+      global.XLSX.writeFile(wb, filename);
+      return { filename: filename, count: rows.length, mode: 'xlsx' };
+    }
+
+    var csvHeader = 'No,Sesi,Instansi / Grup,Sub Bagian,Nama Tamu,Status,Jabatan,Metode Kirim,Status Kirim,No HP / WA,Alamat / Kantor\n';
+    var csvBody = rows
+      .map(function (r) {
+        return [
+          r['No'],
+          r['Sesi'],
+          r['Instansi / Grup'],
+          r['Sub Bagian'],
+          r['Nama Tamu'],
+          r['Status'],
+          r['Jabatan'],
+          r['Metode Kirim'],
+          r['Status Kirim'],
+          r['No HP / WA'],
+          r['Alamat / Kantor'],
+        ]
+          .map(function (v) {
+            return '"' + String(v || '').replace(/"/g, '""') + '"';
+          })
+          .join(',');
+      })
+      .join('\n');
+    var blob = new Blob(['\uFEFF' + csvHeader + csvBody], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    var csvName = 'UndanganKu-Diundang-' + stamp + '.csv';
+    triggerDownload(blob, csvName);
+    return { filename: csvName, count: rows.length, mode: 'csv' };
+  }
+
   global.UndanganExport = {
     exportExcel: exportExcel,
+    exportInvitedExcel: exportInvitedExcel,
     exportDistributionExcel: exportDistributionExcel,
     exportJsonBackup: exportJsonBackup,
     downloadImportTemplate: downloadImportTemplate,

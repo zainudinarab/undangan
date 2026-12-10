@@ -934,6 +934,36 @@ router.patch('/guests/:id/status', authMiddleware.requireOperator, async functio
   }
 });
 
+// PATCH /api/guests/:id/invite
+router.patch('/guests/:id/invite', authMiddleware.requireGuestEditor, async function (req, res, next) {
+  try {
+    var id = req.params.id;
+    var guests = await db.getCollection('guests');
+    var idx = guests.findIndex(function (g) {
+      return g.id === id;
+    });
+    if (idx === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tamu tidak ditemukan.',
+      });
+    }
+
+    var current = guests[idx];
+    var nextInvited = req.body && req.body.is_invited !== undefined ? Boolean(req.body.is_invited) : !current.is_invited;
+    var updated = Object.assign({}, current, { is_invited: nextInvited });
+    guests[idx] = updated;
+    await db.setCollection('guests', guests);
+
+    return res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // POST /api/guests/bulk-import (Import daftar tamu dari Excel/CSV — Admin & Panitia)
 router.post('/guests/bulk-import', authMiddleware.requireOperator, async function (req, res, next) {
   try {

@@ -1730,6 +1730,29 @@
         };
       });
     },
+    updateGuestInvite: async function (id, isInvited) {
+      return await runChunkMutation(function (meta) {
+        var cid = meta.guest_chunks && meta.guest_chunks[id];
+        if (!cid) throw new Error('Tamu tidak ditemukan.');
+        return {
+          chunkIds: [cid],
+          apply: function (ctx) {
+            var list = ctx.chunksMap[cid].guests;
+            var idx = list.findIndex(function (g) {
+              return g.id === id;
+            });
+            if (idx === -1) throw new Error('Tamu tidak ditemukan.');
+            var updated = Object.assign({}, list[idx], {
+              is_invited: Boolean(isInvited),
+            });
+            list[idx] = updated;
+            var touched = {};
+            touched[cid] = true;
+            return { touchedChunks: touched, result: updated };
+          },
+        };
+      });
+    },
     updateGuestDelivery: async function (id, payload) {
       var actor = await getCurrentActorInfo();
       return await runChunkMutation(function (meta) {
@@ -1749,6 +1772,29 @@
             var updated = Object.assign({}, current, built.patch, {
               updated_at: new Date().toISOString(),
               updated_by: actor.nama,
+            });
+            list[idx] = updated;
+            var touched = {};
+            touched[cid] = true;
+            return { touchedChunks: touched, result: updated };
+          },
+        };
+      });
+    },
+    updateGuestInvite: async function (id, isInvited) {
+      return await runChunkMutation(function (meta) {
+        var cid = meta.guest_chunks && meta.guest_chunks[id];
+        if (!cid) throw new Error('Tamu tidak ditemukan.');
+        return {
+          chunkIds: [cid],
+          apply: function (ctx) {
+            var list = ctx.chunksMap[cid].guests;
+            var idx = list.findIndex(function (g) {
+              return g.id === id;
+            });
+            if (idx === -1) throw new Error('Tamu tidak ditemukan.');
+            var updated = Object.assign({}, list[idx], {
+              is_invited: Boolean(isInvited),
             });
             list[idx] = updated;
             var touched = {};

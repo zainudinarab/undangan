@@ -163,6 +163,12 @@
         body: status ? { status: status } : {},
       });
     },
+    updateGuestInvite: function (id, isInvited) {
+      return request('/guests/' + encodeURIComponent(id) + '/invite', {
+        method: 'PATCH',
+        body: { is_invited: Boolean(isInvited) },
+      });
+    },
     updateGuestDelivery: function (id, payload) {
       return request('/guests/' + encodeURIComponent(id) + '/delivery', {
         method: 'PATCH',

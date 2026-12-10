@@ -1719,6 +1719,24 @@
         }
       },
 
+      async toggleGuestInvited(guest) {
+        var nextInvited = !guest.is_invited;
+        try {
+          var updated = await api.updateGuestInvite(guest.id, nextInvited);
+          this.guests = this.guests.map(function (g) {
+            return g.id === updated.id ? updated : g;
+          });
+          this.notify(
+            updated.is_invited
+              ? '"' + updated.name + '" masuk daftar Diundang.'
+              : '"' + updated.name + '" dikeluarkan dari daftar Diundang.',
+            'success'
+          );
+        } catch (err) {
+          this.notify(err.message || 'Gagal memperbarui status undangan.', 'error');
+        }
+      },
+
       async markOfficeBundleStatus(bundle, nextStatus) {
         if (!bundle || !bundle.items || bundle.items.length === 0) return;
         var ids = bundle.items.map(function (g) {
@@ -2294,6 +2312,26 @@
           );
         } catch (err) {
           this.notify('Gagal mengekspor Excel.', 'error');
+        }
+      },
+
+      exportInvitedExcel() {
+        var invitedCount = (this.guests || []).filter(function (g) {
+          return Boolean(g.is_invited);
+        }).length;
+        if (invitedCount === 0) {
+          this.notify('Belum ada tamu yang ditandai Diundang.', 'error');
+          return;
+        }
+        try {
+          var res = exporter.exportInvitedExcel(this.groups, this.guests);
+          this.sidebarOpen = false;
+          this.notify(
+            'Export Yang Diundang berhasil: ' + res.filename + ' (' + res.count + ' tamu).',
+            'success'
+          );
+        } catch (err) {
+          this.notify('Gagal mengekspor Excel yang diundang.', 'error');
         }
       },
 
