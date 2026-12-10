@@ -1,0 +1,32 @@
+[
+  {
+    "id": "usr_admin",
+    "username": "admin",
+    "nama": "Administrator Utama",
+    "role": "ADMIN",
+    "password_hash": "566339287fd7f83fcecdf351c0f97a7a:c41a504775edf4aa0d0fd33ac0e39b1f88ab33ed924c71c7c73bc16668bcbddee4884f36f867fc3166e0028ef91b9e46e6c1ccde60675a92df5fdbe2af486252",
+    "token_version": 1,
+    "is_aktif": true,
+    "created_at": "2026-12-06T18:24:32.397Z"
+  },
+  {
+    "id": "usr_panitia",
+    "username": "panitia",
+    "nama": "Tim Panitia Undangan",
+    "role": "PANITIA",
+    "password_hash": "025daa9e0b45bcaa378738516b82c0fa:1563415d29aca34a82e86bdf8db3814e919f7e6a821e7f9522282bb7db0eaf9b64a3e300da748d9504589bcf8e97f8a2759ff5d38f087554bce6ec9ae7a90403",
+    "token_version": 1,
+    "is_aktif": true,
+    "created_at": "2026-12-06T18:24:32.397Z"
+  },
+  {
+    "id": "usr_pimpinan",
+    "username": "pimpinan",
+    "nama": "Pimpinan / Pengasuh",
+    "role": "PIMPINAN",
+    "password_hash": "20bc099855ea911ae87e44ee0ad8464a:9122f5c820cec797682563c807a17729b9a32a0abb2b821d850a261268854c01b16407e49a02573025ea6806ede1af2d7eab10252135f4ae403dccd6aba60e3a",
+    "token_version": 2,
+    "is_aktif": true,
+    "created_at": "2026-12-06T18:24:32.397Z"
+  }
+]

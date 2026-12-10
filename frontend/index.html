@@ -1,0 +1,3322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UndanganKu — Manajemen Tamu Acara</title>
+  <link rel="stylesheet" href="/css/app.css?v=20261207_14" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="/js/config.js?v=20261207_14"></script>
+  <script src="/js/seed-guests.js?v=20261207_14"></script>
+  <script src="/js/firebase-config.js?v=20261207_14"></script>
+  <script src="/js/api-client.js?v=20261207_14"></script>
+  <script src="/js/firebase-api-client.js?v=20261207_14"></script>
+  <script src="/js/export-service.js?v=20261207_14"></script>
+  <script src="/js/board-app.js?v=20261207_14"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    @media print {
+      aside, header, .no-print, button, input { display: none !important; }
+      body, main { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+      .print-section { display: block !important; break-inside: avoid; }
+      .print-label-card { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased" x-data="undanganApp()" x-init="init()">
+
+  <!-- Toast Notification -->
+  <div
+    x-cloak
+    x-show="toast.show"
+    x-transition
+    class="fixed top-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-medium shadow-lg border no-print"
+    :class="toast.type === 'error' ? 'bg-red-50 text-red-800 border-red-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'"
+  >
+    <span x-text="toast.message"></span>
+  </div>
+
+  <!-- Loading Auth Check -->
+  <div x-show="authChecking" class="min-h-screen flex items-center justify-center bg-slate-50">
+    <div class="text-center space-y-2">
+      <div class="w-9 h-9 mx-auto rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin"></div>
+      <p class="text-sm text-slate-500 font-medium">Memeriksa sesi login...</p>
+    </div>
+  </div>
+
+  <!-- LOGIN / INVALID LINK TOKEN SCREEN -->
+  <div
+    x-cloak
+    x-show="!authChecking && !isAuthenticated"
+    class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-50 via-slate-50 to-teal-50"
+  >
+    <!-- Invalid / Expired URL Token Card -->
+    <div
+      x-show="urlTokenError"
+      class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-amber-200 p-7 space-y-5 text-center"
+    >
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 text-2xl">
+        🔒
+      </div>
+      <div class="space-y-1.5">
+        <h1 class="text-xl font-bold text-slate-900">Link Akses Tidak Berlaku</h1>
+        <p class="text-sm text-slate-600" x-text="urlTokenError"></p>
+      </div>
+      <button
+        @click="switchToStandardLogin()"
+        class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm shadow-sm transition cursor-pointer"
+      >
+        Masuk dengan Username & Password
+      </button>
+    </div>
+
+    <div
+      x-show="!urlTokenError && isFirebaseMode && bootstrapNeeded"
+      class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-indigo-200 p-7 space-y-5"
+    >
+      <div class="text-center space-y-1.5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold text-xl shadow-sm">
+          🔥
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Setup Awal Firebase UndanganKu</h1>
+        <p class="text-xs text-slate-500">Buat akun Admin pertama sekaligus isi 277 data tamu awal (MUI, PWNU, Bahrul Ulum) ke Firestore.</p>
+      </div>
+
+      <form @submit.prevent="submitBootstrapAdmin()" class="space-y-3.5">
+        <div
+          x-show="bootstrapForm.error"
+          class="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700"
+          x-text="bootstrapForm.error"
+        ></div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Username atau Email Admin</label>
+          <input
+            type="text"
+            x-model="bootstrapForm.username"
+            placeholder="admin"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 outline-none"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nama Tampilan</label>
+          <input
+            type="text"
+            x-model="bootstrapForm.nama"
+            placeholder="Administrator"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 outline-none"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Password Admin (min. 6 karakter)</label>
+          <input
+            type="password"
+            x-model="bootstrapForm.password"
+            placeholder="Minimal 6 karakter"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 outline-none"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          :disabled="bootstrapForm.loading"
+          class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold py-2.5 text-sm shadow-sm transition cursor-pointer"
+        >
+          <span x-show="!bootstrapForm.loading">🚀 Aktifkan Admin &amp; Isi Data Awal</span>
+          <span x-show="bootstrapForm.loading">Menyiapkan Firestore...</span>
+        </button>
+      </form>
+
+      <div class="text-center">
+        <button type="button" @click="bootstrapNeeded = false" class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer">
+          Sudah punya akun? Masuk di sini
+        </button>
+      </div>
+    </div>
+
+    <div
+      x-show="!urlTokenError && !(isFirebaseMode && bootstrapNeeded)"
+      class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 p-7 space-y-6"
+    >
+      <div class="text-center space-y-1.5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-600 text-white font-bold text-xl shadow-sm">
+          U
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">UndanganKu</h1>
+        <p class="text-sm text-slate-500">Masuk untuk mengelola daftar tamu acara</p>
+      </div>
+
+      <form @submit.prevent="submitLogin()" class="space-y-4">
+        <div
+          x-show="loginForm.error"
+          class="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700"
+          x-text="loginForm.error"
+        ></div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Username / Email</label>
+          <input
+            type="text"
+            x-model="loginForm.username"
+            autocomplete="username"
+            placeholder="Contoh: admin atau panitia"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Password</label>
+          <input
+            type="password"
+            x-model="loginForm.password"
+            autocomplete="current-password"
+            placeholder="Masukkan password"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          :disabled="loginForm.loading"
+          class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-2.5 text-sm shadow-sm transition cursor-pointer"
+        >
+          <span x-show="!loginForm.loading">Masuk ke UndanganKu</span>
+          <span x-show="loginForm.loading">Memproses...</span>
+        </button>
+      </form>
+
+      <div x-show="!isFirebaseMode" class="border-t border-slate-100 pt-4 text-xs text-slate-500 flex items-center justify-between">
+        <span>Default Admin: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">admin / admin123</code></span>
+        <span>Panitia: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">panitia / panitia123</code></span>
+      </div>
+      <div x-show="isFirebaseMode" class="border-t border-slate-100 pt-4 text-[11px] text-center text-slate-500">
+        Terhubung ke <strong class="text-indigo-700">Firebase Auth &amp; Cloud Firestore</strong> (Spark Plan).
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN AUTHENTICATED SHELL (PIMPINAN & ADMIN/PANITIA) -->
+  <div
+    x-cloak
+    x-show="!authChecking && isAuthenticated"
+    class="min-h-screen flex"
+    :class="isPimpinan ? 'flex-col' : 'flex-row'"
+  >
+
+    <!-- TOP BAR KHUSUS PIMPINAN -->
+    <header x-show="isPimpinan" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+            U
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-bold text-slate-900 text-lg leading-tight">UndanganKu</h1>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                Akses Pimpinan
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 truncate">
+              Identitas: <strong class="text-slate-700" x-text="currentUser ? currentUser.nama : ''"></strong>
+              (<span x-text="currentUser ? '@' + currentUser.username : ''"></span>)
+            </p>
+          </div>
+        </div>
+
+        <!-- Mode Switcher Pimpinan -->
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+          <button
+            @click="setActiveView('board')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+            :class="activeView === 'board' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-800'"
+          >
+            📋 Daftar Tamu
+          </button>
+          <button
+            @click="setActiveView('distribution')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+            :class="activeView === 'distribution' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-800'"
+          >
+            📦 Distribusi
+          </button>
+          <button
+            @click="setActiveView('summary')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+            :class="activeView === 'summary' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-800'"
+          >
+            📊 Ringkasan
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Sidebar Backdrop (Admin & Panitia) -->
+    <div
+      x-show="!isPimpinan && sidebarOpen"
+      @click="sidebarOpen = false"
+      class="fixed inset-0 bg-slate-900/40 z-30 lg:hidden no-print"
+    ></div>
+
+    <!-- SIDEBAR (ADMIN & PANITIA) -->
+    <aside
+      x-show="!isPimpinan"
+      class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-200 lg:static lg:translate-x-0 no-print"
+      :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">U</div>
+          <div>
+            <div class="font-bold text-slate-900 leading-tight">UndanganKu</div>
+            <div class="text-xs text-slate-500">Manajemen Tamu</div>
+          </div>
+        </div>
+        <button @click="sidebarOpen = false" class="lg:hidden text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
+
+      <!-- Logged-in user card -->
+      <div class="px-4 py-3 bg-emerald-50/60 border-b border-emerald-100">
+        <div class="text-xs font-semibold text-emerald-800 truncate" x-text="currentUser ? currentUser.nama : ''"></div>
+        <div class="flex items-center justify-between mt-0.5">
+          <span class="text-[11px] text-emerald-700" x-text="currentUser ? '@' + currentUser.username : ''"></span>
+          <span
+            class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+            :class="isAdmin ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'"
+            x-text="currentUser ? currentUser.role : ''"
+          ></span>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3.5 space-y-1.5 overflow-y-auto text-sm">
+        <!-- Menu Navigasi Utama -->
+        <button
+          @click="setActiveView('board')"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold transition cursor-pointer"
+          :class="activeView === 'board' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'hover:bg-slate-100 text-slate-700'"
+        >
+          <span>📋</span>
+          <span>Daftar Tamu</span>
+        </button>
+
+        <button
+          @click="setActiveView('distribution')"
+          class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl font-semibold transition cursor-pointer"
+          :class="activeView === 'distribution' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'hover:bg-slate-100 text-slate-700'"
+        >
+          <span class="flex items-center gap-2.5">
+            <span>📦</span>
+            <span>Distribusi Undangan</span>
+          </span>
+          <span class="flex items-center gap-1">
+            <span
+              x-show="posMissingAddressCount() > 0"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300"
+              title="Alamat Pos belum dilengkapi"
+              x-text="'!' + posMissingAddressCount()"
+            ></span>
+            <span
+              x-show="(deliveryStats().KIRIM_RUMAH + deliveryStats().KIRIM_POS) > 0"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+              x-text="deliveryStats().KIRIM_RUMAH + deliveryStats().KIRIM_POS"
+            ></span>
+          </span>
+        </button>
+
+        <button
+          @click="setActiveView('summary')"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold transition cursor-pointer"
+          :class="activeView === 'summary' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'hover:bg-slate-100 text-slate-700'"
+        >
+          <span>📊</span>
+          <span>Ringkasan Acara</span>
+        </button>
+
+        <div class="pt-2 mt-2 border-t border-slate-100 space-y-1.5">
+          <button
+            @click="openAddGuestModal()"
+            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition cursor-pointer"
+          >
+            <span>＋</span>
+            <span>Tambah Tamu</span>
+          </button>
+
+          <button
+            @click="openAddGroupModal()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
+            :class="activeView === 'groups' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold' : 'hover:bg-slate-100 text-slate-700'"
+          >
+            <span>🏛️</span>
+            <span>Kelola Instansi</span>
+          </button>
+
+          <button
+            @click="printCurrentTab()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-700 font-medium transition cursor-pointer"
+          >
+            <span>🖨️</span>
+            <span>Cetak Halaman Ini</span>
+          </button>
+
+          <button
+            x-show="isAdmin"
+            @click="openUserModal()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
+            :class="activeView === 'users' ? 'bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold' : 'hover:bg-indigo-50 text-indigo-700'"
+          >
+            <span>👥</span>
+            <span>Kelola User</span>
+          </button>
+
+          <button
+            @click="openOverlapModal()"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
+            :class="activeView === 'overlaps' ? 'bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold' : 'hover:bg-indigo-50 text-indigo-800'"
+          >
+            <span class="flex items-center gap-2.5">
+              <span>👥</span>
+              <span>Rangkap / Nama Sama</span>
+            </span>
+            <span
+              x-show="unresolvedOverlapGroups().length > 0"
+              class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800"
+              x-text="unresolvedOverlapGroups().length"
+            ></span>
+          </button>
+
+          <button
+            x-show="isAdmin"
+            @click="openTrashModal()"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
+            :class="activeView === 'trash' ? 'bg-amber-50 text-amber-900 border border-amber-200 font-semibold' : 'hover:bg-amber-50 text-amber-800'"
+          >
+            <span class="flex items-center gap-2.5">
+              <span>🗑️</span>
+              <span>Data Terhapus (Sampah)</span>
+            </span>
+            <span
+              x-show="trashCount > 0"
+              class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"
+              x-text="trashCount"
+            ></span>
+          </button>
+        </div>
+
+        <div class="pt-3 mt-3 border-t border-slate-100 space-y-1">
+          <div class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Data &amp; Ekspor</div>
+
+          <button
+            @click="openImportModal()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
+            :class="activeView === 'import' ? 'bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold' : 'hover:bg-indigo-50 text-indigo-700'"
+          >
+            <span>📤</span>
+            <span>Import Excel (.xlsx/.csv)</span>
+          </button>
+
+          <button
+            @click="openWaTemplateModal()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
+            :class="activeView === 'wa_template' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold' : 'hover:bg-emerald-50 text-emerald-700'"
+          >
+            <span>💬</span>
+            <span>Template Pesan WA</span>
+          </button>
+
+          <button
+            @click="exportExcel()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-emerald-50 text-emerald-700 font-medium transition cursor-pointer"
+          >
+            <span>📊</span>
+            <span>Export ke Excel (.xlsx)</span>
+          </button>
+
+          <button
+            @click="exportBackup()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-700 font-medium transition cursor-pointer"
+          >
+            <span>💾</span>
+            <span>Download Backup (.json)</span>
+          </button>
+
+          <button
+            @click="triggerRestoreInput()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-700 font-medium transition cursor-pointer"
+          >
+            <span>📥</span>
+            <span>Restore Backup (.json)</span>
+          </button>
+          <input
+            type="file"
+            accept="application/json,.json"
+            x-ref="restoreFileInput"
+            @change="handleRestoreFile($event)"
+            class="hidden"
+          />
+        </div>
+      </nav>
+
+      <div class="p-3.5 border-t border-slate-100">
+        <button
+          @click="logout()"
+          class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-slate-600 text-sm font-medium transition cursor-pointer"
+        >
+          <span>Keluar / Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Notifikasi Admin / Panitia jika ada Kirim Pos yang alamatnya masih kosong -->
+      <div
+        x-show="!isPimpinan && posMissingAddressCount() > 0"
+        class="bg-amber-50 border-b border-amber-200 px-4 py-2.5 lg:px-6 flex flex-wrap items-center justify-between gap-2 no-print"
+      >
+        <div class="text-xs sm:text-sm text-amber-900 flex items-center gap-2">
+          <span>🔔</span>
+          <span>
+            Ada <strong x-text="posMissingAddressCount()"></strong> undangan <strong>Kirim Pos</strong> yang alamatnya masih kosong.
+          </span>
+        </div>
+        <button
+          @click="openPendingPosAddresses()"
+          class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+        >
+          Lengkapi Alamat Pos →
+        </button>
+      </div>
+
+      <!-- Banner Sinkronisasi Data IDI untuk Firebase Mode -->
+      <div
+        x-show="isFirebaseMode && !isPimpinan && idiPendingSyncCount() > 0"
+        class="bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 lg:px-6 flex flex-wrap items-center justify-between gap-2 no-print"
+      >
+        <div class="text-xs sm:text-sm text-emerald-950 flex items-center gap-2">
+          <span>🩺</span>
+          <span>
+            Data <strong>IDI Wilayah Jatim &amp; Anggota IDI 2024</strong> (<strong x-text="idiPendingSyncCount()"></strong> tamu) siap dimasukkan ke sesi <strong>Sabtu Sore</strong>.
+          </span>
+        </div>
+        <button
+          type="button"
+          :disabled="syncingIdiSeed"
+          @click="syncPendingIdiData()"
+          class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
+          x-text="syncingIdiSeed ? 'Memasukkan Data...' : 'Masukkan Data IDI ke Sabtu Sore →'"
+        ></button>
+      </div>
+
+      <!-- Notifikasi Pimpinan / Admin / Panitia jika ada Nama Sama atau Rangkap Jabatan -->
+      <div
+        x-show="unresolvedOverlapGroups().length > 0"
+        class="bg-indigo-50 border-b border-indigo-200 px-4 py-2.5 lg:px-6 flex flex-wrap items-center justify-between gap-2 no-print"
+      >
+        <div class="text-xs sm:text-sm text-indigo-950 flex items-center gap-2">
+          <span>👥</span>
+          <span>
+            Terdeteksi <strong x-text="unresolvedOverlapGroups().length"></strong> nama sama / indikasi <strong>rangkap jabatan</strong> antar instansi untuk ditinjau.
+          </span>
+        </div>
+        <button
+          @click="openOverlapModal()"
+          class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+        >
+          Tinjau &amp; Tentukan Tindakan →
+        </button>
+      </div>
+
+      <!-- VIEW 1: DAFTAR TAMU (BOARD) -->
+      <div x-show="activeView === 'board'" class="flex-1 flex flex-col min-w-0">
+        <!-- Header Bar untuk Admin/Panitia -->
+        <header x-show="!isPimpinan" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6 space-y-3 no-print">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button
+              @click="sidebarOpen = true"
+              class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+              aria-label="Buka menu"
+            >
+              ☰
+            </button>
+
+            <div class="relative flex-1 min-w-[170px] max-w-md">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+              <input
+                type="text"
+                x-model="searchQuery"
+                placeholder="Cari nama, kota, atau instansi..."
+                class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 text-sm outline-none"
+              />
+              <button
+                x-show="searchQuery"
+                @click="searchQuery = ''"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+
+            <select
+              x-model="kotaFilter"
+              class="w-full sm:w-auto sm:max-w-[190px] rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 outline-none order-last sm:order-none"
+              aria-label="Filter berdasarkan kota atau kabupaten"
+            >
+              <option value="ALL">📍 Semua Kota / Kab.</option>
+              <template x-for="city in availableCities()" :key="'adm-city-' + city">
+                <option :value="city" x-text="'📍 ' + city"></option>
+              </template>
+              <option value="EMPTY">Belum Diisi Kota</option>
+            </select>
+
+            <div class="hidden md:block text-xs text-slate-500 font-medium">
+              Total: <span class="text-slate-800 font-bold" x-text="guests.length"></span> tamu
+            </div>
+
+            <button
+              type="button"
+              @click="toggleMultiSelectMode()"
+              class="px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer shrink-0"
+              :class="multiSelectMode ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
+            >
+              <span x-text="multiSelectMode ? '✓ Selesai Pilih' : '☑️ Pilih Banyak'"></span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <template x-for="ses in sessions" :key="'adm-tab-' + ses.id">
+              <button
+                @click="activeSession = ses.id"
+                class="px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 cursor-pointer min-w-0"
+                :class="activeSession === ses.id ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+              >
+                <span x-text="ses.label"></span>
+                <span
+                  class="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 rounded-full font-bold shrink-0"
+                  :class="activeSession === ses.id ? 'bg-emerald-500 text-white' : 'bg-white text-slate-600'"
+                  x-text="sessionCount(ses.id)"
+                ></span>
+              </button>
+            </template>
+          </div>
+        </header>
+
+        <!-- Print Heading Board -->
+        <div class="hidden print:block p-6 pb-2">
+          <h1 class="text-xl font-bold">Daftar Tamu UndanganKu — <span x-text="sessionLabel(activeSession)"></span></h1>
+          <p class="text-sm text-slate-600">Total sesi ini: <span x-text="sessionCount(activeSession)"></span> tamu</p>
+        </div>
+
+        <main
+          class="flex-1 p-4 lg:p-6 space-y-4 w-full"
+          :class="isPimpinan ? 'max-w-6xl mx-auto' : ''"
+        >
+          <!-- Search & Tab Bar ringkas untuk Pimpinan -->
+          <div x-show="isPimpinan" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 no-print">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                <input
+                  type="text"
+                  x-model="searchQuery"
+                  placeholder="Cari nama tamu, kota, bani, atau instansi..."
+                  class="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 text-sm outline-none"
+                />
+                <button
+                  x-show="searchQuery"
+                  @click="searchQuery = ''"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                >
+                  ✕
+                </button>
+              </div>
+              <select
+                x-model="kotaFilter"
+                class="w-full sm:w-52 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none"
+                aria-label="Filter berdasarkan kota atau kabupaten"
+              >
+                <option value="ALL">📍 Semua Kota / Kab.</option>
+                <template x-for="city in availableCities()" :key="'pimp-city-' + city">
+                  <option :value="city" x-text="'📍 ' + city"></option>
+                </template>
+                <option value="EMPTY">Belum Diisi Kota</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+                <template x-for="ses in sessions" :key="'pimp-tab-' + ses.id">
+                  <button
+                    @click="activeSession = ses.id"
+                    class="px-1.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 cursor-pointer min-w-0"
+                    :class="activeSession === ses.id ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                  >
+                    <span x-text="ses.label"></span>
+                    <span
+                      class="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 rounded-full font-bold shrink-0"
+                      :class="activeSession === ses.id ? 'bg-emerald-500 text-white' : 'bg-white text-slate-600'"
+                      x-text="sessionCount(ses.id)"
+                    ></span>
+                  </button>
+                </template>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  @click="toggleMultiSelectMode()"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer"
+                  :class="multiSelectMode ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
+                >
+                  <span x-text="multiSelectMode ? '✓ Selesai Pilih' : '☑️ Pilih Banyak'"></span>
+                </button>
+                <button
+                  type="button"
+                  x-show="overlapClusters().clusters.length > 0"
+                  @click="openOverlapModal()"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer shrink-0"
+                  :class="unresolvedOverlapGroups().length > 0 ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
+                >
+                  <span>👥 Rangkap / Nama Sama</span>
+                  <span x-show="unresolvedOverlapGroups().length > 0" class="ml-1 font-bold" x-text="'(' + unresolvedOverlapGroups().length + ')'"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div x-show="loadingBoard" class="text-sm text-slate-500 py-8 text-center">
+            Memuat data tamu...
+          </div>
+
+          <div
+            x-show="!loadingBoard && visibleGroupsForActiveTab().length === 0"
+            class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2"
+          >
+            <p class="text-slate-600 font-medium">
+              <span x-show="searchQuery">Tidak ada tamu yang cocok dengan pencarian "<span x-text="searchQuery"></span>".</span>
+              <span x-show="!searchQuery">Belum ada kelompok tamu di sesi <span x-text="sessionLabel(activeSession)"></span>.</span>
+            </p>
+          </div>
+
+          <!-- Group Accordion Cards (Collapsed by default) -->
+          <template x-for="grp in visibleGroupsForActiveTab()" :key="grp.id">
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-visible print-section">
+              <button
+                @click="toggleGroupExpand(grp.id)"
+                class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50/80 rounded-2xl transition cursor-pointer"
+              >
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <span
+                    class="text-slate-400 text-xs transition-transform duration-150 shrink-0"
+                    :class="isGroupExpanded(grp.id) ? 'rotate-90 text-emerald-600' : ''"
+                  >▶</span>
+                  <h2 class="font-bold text-slate-900 leading-snug break-words" x-text="grp.name"></h2>
+                  <span
+                    class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0"
+                    x-text="guestsForGroup(grp.id).length"
+                  ></span>
+                </div>
+              </button>
+
+              <template x-if="isGroupExpanded(grp.id)">
+                <div class="px-4 pb-4 space-y-2.5 border-t border-slate-100 pt-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1 no-print">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs text-slate-500">
+                      Sesi: <strong x-text="sessionLabel(grp.session)"></strong>
+                    </span>
+                    <button
+                      type="button"
+                      x-show="multiSelectMode && guestsForGroup(grp.id).length > 0"
+                      @click.stop="toggleSelectItems(guestsForGroup(grp.id))"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 cursor-pointer"
+                      x-text="areAllItemsSelected(guestsForGroup(grp.id)) ? '☐ Batal Pilih Group Ini' : '☑️ Pilih Semua di Group Ini'"
+                    ></button>
+                  </div>
+                  <button
+                    @click.stop="openMoveGroupModal(grp)"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition cursor-pointer"
+                  >
+                    ⇄ Pindah Group ke Sesi Lain
+                  </button>
+                </div>
+
+                <div x-show="guestsForGroup(grp.id).length === 0" class="text-xs text-slate-400 px-2 py-2">
+                  Belum ada tamu pada kelompok ini.
+                </div>
+
+                <template x-for="sec in guestSectionsForGroup(grp.id)" :key="grp.id + '-' + sec.name">
+                  <div class="rounded-xl border border-slate-200/80 bg-slate-50/50">
+                    <div
+                      x-show="sec.name"
+                      role="button"
+                      tabindex="0"
+                      @click="openSingleSubgroup(grp.id, sec.name)"
+                      @keydown.enter.prevent="openSingleSubgroup(grp.id, sec.name)"
+                      class="w-full px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-slate-100/80 rounded-xl transition cursor-pointer"
+                    >
+                      <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                        <span
+                          class="text-slate-400 text-[11px] transition-transform duration-150 mt-0.5 shrink-0"
+                          :class="isSubgroupExpanded(grp.id, sec.name) ? 'rotate-90 text-emerald-600' : ''"
+                        >▶&#xFE0E;</span>
+                        <span class="text-xs sm:text-sm font-semibold text-slate-700 leading-snug break-words" x-text="sec.name"></span>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          x-show="multiSelectMode && sec.items.length > 0"
+                          @click.stop="toggleSelectItems(sec.items)"
+                          class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer no-print"
+                          x-text="areAllItemsSelected(sec.items) ? 'Batal' : 'Pilih Semua'"
+                        ></button>
+                        <span
+                          class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200"
+                          x-text="sec.items.length"
+                        ></span>
+                      </div>
+                    </div>
+
+                    <template x-if="!sec.name || isSubgroupExpanded(grp.id, sec.name)">
+                      <div class="divide-y divide-slate-100 bg-white rounded-b-xl">
+                      <template x-for="(gst, idx) in visibleSectionItems(grp.id, sec)" :key="gst.id">
+                        <div
+                          @click="multiSelectMode ? toggleGuestSelection(gst.id) : null"
+                          class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50/80"
+                          :class="multiSelectMode ? (isGuestSelected(gst.id) ? 'bg-indigo-50/60 cursor-pointer' : 'cursor-pointer') : ''"
+                        >
+                          <div class="flex items-start gap-3 min-w-0 flex-1">
+                            <input
+                              x-show="multiSelectMode"
+                              type="checkbox"
+                              :checked="isGuestSelected(gst.id)"
+                              @click.stop="toggleGuestSelection(gst.id)"
+                              class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer no-print shrink-0"
+                            />
+                            <span class="w-7 text-xs font-mono text-slate-400 text-right shrink-0 pt-0.5" x-text="idx + 1"></span>
+                            <div class="min-w-0 flex-1">
+                              <div class="text-sm text-slate-800 font-medium leading-snug" x-text="gst.name"></div>
+                              <div x-show="gst.jabatan || gst.kota" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 leading-snug mt-0.5">
+                                <span x-show="gst.jabatan" x-text="gst.jabatan"></span>
+                                <span x-show="gst.kota" class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium" x-text="'📍 ' + gst.kota"></span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div class="flex items-center gap-1.5 shrink-0 no-print">
+                            <template x-if="overlapPeersFor(gst).length > 0">
+                              <span class="contents">
+                                <button
+                                  type="button"
+                                  x-show="!hasResolvedOverlap(gst)"
+                                  @click.stop="openOverlapModal(gst)"
+                                  class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                                  title="Terdeteksi nama sama / rangkap jabatan — klik untuk tinjau"
+                                >⚠️ Rangkap/Sama</button>
+                                <span
+                                  x-show="hasResolvedOverlap(gst)"
+                                  @click.stop="openOverlapModal(gst)"
+                                  class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer"
+                                  title="Ditetapkan sebagai Rangkap Jabatan Resmi"
+                                >✓ Rangkap</span>
+                              </span>
+                            </template>
+                            <span
+                              x-show="gst.delivery_method === 'KIRIM_RUMAH'"
+                              @click.stop="openGuestActionModal(gst)"
+                              class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 cursor-pointer"
+                            >🏠 Rumah</span>
+                            <span
+                              x-show="gst.delivery_method === 'KIRIM_POS'"
+                              @click.stop="openGuestActionModal(gst)"
+                              class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer"
+                            >📮 Pos</span>
+
+                            <button
+                              @click.stop="openGuestActionModal(gst)"
+                              class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 active:bg-slate-200 transition shrink-0 cursor-pointer"
+                              title="Pilihan aksi tamu"
+                              aria-label="Menu titik tiga tamu"
+                            >
+                              <span class="text-lg leading-none font-bold">⋮</span>
+                            </button>
+                          </div>
+                        </div>
+                      </template>
+                      <div
+                        x-show="hasMoreSectionItems(grp.id, sec)"
+                        class="px-4 py-3 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs rounded-b-xl no-print"
+                      >
+                        <span class="text-slate-600">
+                          Menampilkan <strong x-text="visibleSectionItems(grp.id, sec).length"></strong> dari <strong x-text="sec.items.length"></strong> tamu
+                        </span>
+                        <div class="flex items-center gap-2">
+                          <button
+                            type="button"
+                            @click.stop="showMoreSubgroupItems(grp.id, sec.name, 80)"
+                            class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer"
+                          >+80 lagi</button>
+                          <button
+                            type="button"
+                            @click.stop="showAllSubgroupItems(grp.id, sec.name, sec.items.length)"
+                            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+                          >Tampilkan Semua (<span x-text="sec.items.length"></span>)</button>
+                        </div>
+                      </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+                </div>
+              </template>
+            </section>
+          </template>
+        </main>
+
+        <!-- Floating Bottom Bar: Aksi Massal Tamu Terpilih -->
+        <div
+          x-cloak
+          x-show="multiSelectMode"
+          class="sticky bottom-3 z-30 mx-4 lg:mx-6 mb-3 rounded-2xl bg-slate-900 text-white px-4 py-3 shadow-xl flex flex-wrap items-center justify-between gap-2.5 no-print"
+        >
+          <div class="text-xs sm:text-sm font-medium">
+            <strong class="text-emerald-300" x-text="selectedGuestIds.length"></strong> tamu dipilih
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              :disabled="selectedGuestIds.length === 0"
+              @click="openSelectedBulkDeliveryModal('TITIP_KANTOR')"
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+            >
+              🏢 Set Kantor
+            </button>
+            <button
+              type="button"
+              :disabled="selectedGuestIds.length === 0"
+              @click="openSelectedBulkDeliveryModal('KIRIM_RUMAH')"
+              class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+            >
+              🏠 Set Rumah
+            </button>
+            <button
+              type="button"
+              :disabled="selectedGuestIds.length === 0"
+              @click="openSelectedBulkDeliveryModal('KIRIM_POS')"
+              class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+            >
+              📮 Set Pos
+            </button>
+            <button
+              type="button"
+              :disabled="selectedGuestIds.length === 0"
+              @click="bulkDeleteSelectedGuests()"
+              class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+            >
+              🗑️ Hapus Terpilih
+            </button>
+            <button
+              type="button"
+              @click="toggleMultiSelectMode()"
+              class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold cursor-pointer"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: DISTRIBUSI UNDANGAN (MODEL A — KANTOR / RUMAH / POS) -->
+      <div x-show="activeView === 'distribution'" class="flex-1 flex flex-col min-w-0">
+        <!-- Header Bar untuk Admin/Panitia -->
+        <header x-show="!isPimpinan" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100"
+                aria-label="Buka menu"
+              >
+                ☰
+              </button>
+              <div>
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Distribusi Undangan</h1>
+                <p class="text-xs text-slate-500">Pengelompokan tujuan pengiriman: Titip Kantor, Rumah, atau Pos</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button
+                @click="openBulkDeliveryModal()"
+                class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                ⚡ Set Massal Kelompok
+              </button>
+              <button
+                @click="printDistribution('list')"
+                class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer"
+              >
+                🖨️ Cetak Daftar
+              </button>
+              <button
+                x-show="distributionTab === 'TITIP_KANTOR'"
+                @click="printDistribution('receipt')"
+                class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold cursor-pointer"
+              >
+                🧾 Tanda Terima Bundel
+              </button>
+              <button
+                x-show="distributionTab === 'KIRIM_RUMAH'"
+                @click="printDistribution('courier_list')"
+                class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold cursor-pointer"
+              >
+                🚚 Daftar Kurir Rumah
+              </button>
+              <button
+                x-show="distributionTab === 'KIRIM_POS'"
+                @click="printDistribution('labels')"
+                class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer"
+              >
+                🏷️ Cetak Label Pos
+              </button>
+              <button
+                @click="exportDistributionExcel()"
+                class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold cursor-pointer"
+              >
+                📊 Export Distribusi
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main
+          class="flex-1 p-4 lg:p-6 space-y-4 w-full"
+          :class="isPimpinan ? 'max-w-6xl mx-auto' : ''"
+        >
+          <!-- Filter, Pencarian & Tombol Set Massal -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="relative flex-1 min-w-[200px]">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                <input
+                  type="text"
+                  x-model="distributionSearch"
+                  placeholder="Cari nama, kota, instansi, atau alamat..."
+                  class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 text-sm outline-none"
+                />
+                <button
+                  x-show="distributionSearch"
+                  @click="distributionSearch = ''"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <select
+                x-model="kotaFilter"
+                class="w-full sm:w-auto sm:max-w-[190px] rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 outline-none"
+                aria-label="Filter distribusi berdasarkan kota atau kabupaten"
+              >
+                <option value="ALL">📍 Semua Kota / Kab.</option>
+                <template x-for="city in availableCities()" :key="'dist-city-' + city">
+                  <option :value="city" x-text="'📍 ' + city"></option>
+                </template>
+                <option value="EMPTY">Belum Diisi Kota</option>
+              </select>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <button
+                  @click="openBulkDeliveryModal()"
+                  class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  ⚡ Set Massal Kelompok
+                </button>
+                <button
+                  @click="printDistribution('list')"
+                  class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer"
+                >
+                  🖨️ Cetak Daftar
+                </button>
+                <button
+                  x-show="distributionTab === 'TITIP_KANTOR'"
+                  @click="printDistribution('receipt')"
+                  class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold cursor-pointer"
+                >
+                  🧾 Tanda Terima Bundel
+                </button>
+                <button
+                  x-show="distributionTab === 'KIRIM_RUMAH'"
+                  @click="printDistribution('courier_list')"
+                  class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold cursor-pointer"
+                >
+                  🚚 Daftar Kurir Rumah
+                </button>
+                <button
+                  x-show="distributionTab === 'KIRIM_POS'"
+                  @click="printDistribution('labels')"
+                  class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer"
+                >
+                  🏷️ Cetak Label Pos
+                </button>
+              </div>
+            </div>
+
+            <!-- 3 Tab Jalur Distribusi (Default = Ikut Alamat Kantor Instansi) -->
+            <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+              <button
+                @click="distributionTab = 'TITIP_KANTOR'"
+                class="px-1.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 cursor-pointer min-w-0"
+                :class="distributionTab === 'TITIP_KANTOR' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+              >
+                <span class="sm:hidden">🏢 Kantor</span>
+                <span class="hidden sm:inline">🏢 Ikut / Titip Kantor</span>
+                <span class="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 rounded-full font-bold shrink-0" :class="distributionTab === 'TITIP_KANTOR' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-700'" x-text="deliveryStats().TITIP_KANTOR"></span>
+              </button>
+
+              <button
+                @click="distributionTab = 'KIRIM_RUMAH'"
+                class="px-1.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 cursor-pointer min-w-0"
+                :class="distributionTab === 'KIRIM_RUMAH' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+              >
+                <span class="sm:hidden">🏠 Rumah</span>
+                <span class="hidden sm:inline">🏠 Antar ke Rumah</span>
+                <span class="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 rounded-full font-bold shrink-0" :class="distributionTab === 'KIRIM_RUMAH' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-700'" x-text="deliveryStats().KIRIM_RUMAH"></span>
+              </button>
+
+              <button
+                @click="distributionTab = 'KIRIM_POS'"
+                class="px-1.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 cursor-pointer min-w-0"
+                :class="distributionTab === 'KIRIM_POS' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+              >
+                <span class="sm:hidden">📮 Pos</span>
+                <span class="hidden sm:inline">📮 Kirim Pos</span>
+                <span class="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 rounded-full font-bold shrink-0" :class="distributionTab === 'KIRIM_POS' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-700'" x-text="deliveryStats().KIRIM_POS"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Print Heading untuk Daftar Distribusi -->
+          <div x-show="distributionPrintMode === 'list'" class="hidden print:block pb-2 border-b border-slate-300 mb-3">
+            <h1 class="text-xl font-bold">Distribusi UndanganKu — <span x-text="deliveryLabel(distributionTab)"></span></h1>
+            <p class="text-xs text-slate-600">Dicetak pada <span x-text="new Date().toLocaleString('id-ID')"></span></p>
+          </div>
+
+          <!-- TAB KONTEN 1: IKUT / TITIP KANTOR (BUNDEL PER KANTOR INSTANSI) -->
+          <div x-show="distributionTab === 'TITIP_KANTOR' && !(printingDistribution && distributionPrintMode !== 'list')" class="space-y-3">
+            <div
+              x-show="officeBundles().length === 0"
+              class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500"
+            >
+              Tidak ada tamu pada kategori <strong>Ikut / Titip Kantor</strong>.
+            </div>
+
+            <template x-for="bnd in officeBundles()" :key="'bnd-' + bnd.officeId">
+              <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <button
+                  @click="toggleOfficeExpand(bnd.officeId)"
+                  class="w-full px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition cursor-pointer"
+                >
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex items-center gap-2.5">
+                      <span
+                        class="text-slate-400 text-xs transition-transform duration-150"
+                        :class="isOfficeExpanded(bnd.officeId) ? 'rotate-90 text-emerald-600' : ''"
+                      >▶</span>
+                      <h3 class="font-bold text-slate-900" x-text="'Kantor ' + bnd.officeName"></h3>
+                    </div>
+                    <p class="text-xs text-slate-500 pl-5">
+                      <span x-text="bnd.officeAddress || 'Alamat kantor belum diisi (atur di menu Kelola Instansi)'"></span>
+                      <span x-show="bnd.officePic"> · PIC: <strong x-text="bnd.officePic"></strong></span>
+                    </p>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200" x-text="bnd.items.length + ' undangan'"></span>
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600" x-text="bnd.sentCount + '/' + bnd.items.length + ' terkirim'"></span>
+                  </div>
+                </button>
+
+                <template x-if="isOfficeExpanded(bnd.officeId)">
+                  <div class="border-t border-slate-100 divide-y divide-slate-100">
+                  <!-- Aksi Bundel 1-Klik -->
+                  <div class="px-4 py-2.5 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2 no-print">
+                    <span class="text-xs text-slate-600">
+                      Status bundel: <strong x-text="bnd.sentCount + ' dari ' + bnd.items.length + ' terkirim'"></strong>
+                    </span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        @click.stop="printDistribution('receipt', bnd.officeId)"
+                        class="px-3 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold cursor-pointer"
+                      >
+                        🧾 Cetak Tanda Terima
+                      </button>
+                      <button
+                        x-show="bnd.sentCount < bnd.items.length"
+                        @click.stop="markOfficeBundleStatus(bnd, 'TERKIRIM')"
+                        class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        ✓ Tandai Semua Terkirim
+                      </button>
+                      <button
+                        x-show="bnd.sentCount === bnd.items.length && bnd.items.length > 0"
+                        @click.stop="markOfficeBundleStatus(bnd, 'BELUM_DIKIRIM')"
+                        class="px-3 py-1 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer"
+                      >
+                        ↺ Reset Belum Kirim
+                      </button>
+                    </div>
+                  </div>
+
+                  <template x-for="(gst, idx) in bnd.items" :key="'bnd-gst-' + gst.id">
+                    <div class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50/80">
+                      <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <span class="w-7 text-xs font-mono text-slate-400 text-right shrink-0" x-text="idx + 1"></span>
+                        <div class="min-w-0">
+                          <div class="text-sm font-medium text-slate-800 leading-snug" x-text="gst.name"></div>
+                          <div x-show="gst.jabatan || gst.subgroup || gst.kota" class="text-[11px] text-slate-500 leading-snug break-words mt-0.5">
+                            <span x-show="gst.jabatan" x-text="gst.jabatan"></span>
+                            <span x-show="gst.jabatan && gst.subgroup"> · </span>
+                            <span x-show="gst.subgroup" x-text="gst.subgroup"></span>
+                            <span x-show="(gst.jabatan || gst.subgroup) && gst.kota"> · </span>
+                            <span x-show="gst.kota" class="font-medium text-slate-700" x-text="'📍 ' + gst.kota"></span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-1.5 shrink-0 no-print">
+                        <button
+                          type="button"
+                          @click.stop="openWaSendModal(gst)"
+                          class="px-2 py-1 rounded-lg text-[11px] font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition cursor-pointer"
+                          title="Kirim / salin pesan undangan WhatsApp"
+                        >💬 WA</button>
+                        <button
+                          @click.stop="toggleDeliverySent(gst)"
+                          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer"
+                          :class="gst.delivery_status === 'TERKIRIM' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                          x-text="gst.delivery_status === 'TERKIRIM' ? '✓ Terkirim' : 'Belum Kirim'"
+                        ></button>
+                        <button
+                          @click.stop="openGuestActionModal(gst)"
+                          class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                          aria-label="Menu titik tiga tamu"
+                        >
+                          <span class="text-lg leading-none font-bold">⋮</span>
+                        </button>
+                      </div>
+                    </div>
+                  </template>
+                  </div>
+                </template>
+              </section>
+            </template>
+          </div>
+
+          <!-- TAB KONTEN 2 & 3: RUMAH / KIRIM POS -->
+          <div x-show="distributionTab !== 'TITIP_KANTOR' && !(printingDistribution && distributionPrintMode !== 'list')" class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <!-- Filter Pengantar khusus tab KIRIM_RUMAH -->
+            <div
+              x-show="distributionTab === 'KIRIM_RUMAH'"
+              class="px-4 py-3 bg-blue-50/60 border-b border-blue-100 flex flex-wrap items-center justify-between gap-2 no-print"
+            >
+              <span class="text-xs font-semibold text-blue-900">Filter Pengantar Rumah:</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button
+                  @click="driverFilter = 'ALL'"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                  :class="driverFilter === 'ALL' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50'"
+                >Semua</button>
+                <button
+                  @click="driverFilter = 'NO_DRIVER'"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                  :class="driverFilter === 'NO_DRIVER' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'"
+                >Belum Ada Pengantar</button>
+                <template x-for="drv in rumahDrivers()" :key="'drv-' + drv">
+                  <button
+                    @click="driverFilter = drv"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                    :class="driverFilter === drv ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50'"
+                    x-text="drv"
+                  ></button>
+                </template>
+              </div>
+            </div>
+
+            <!-- Filter Pantau Resi & Alamat Kosong khusus tab KIRIM_POS -->
+            <div
+              x-show="distributionTab === 'KIRIM_POS'"
+              class="px-4 py-3 bg-amber-50/60 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2 no-print"
+            >
+              <span class="text-xs font-semibold text-amber-900">Filter Kirim Pos:</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button
+                  @click="posFilter = 'ALL'"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                  :class="posFilter === 'ALL' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'"
+                >Semua</button>
+                <button
+                  @click="posFilter = 'NO_ADDRESS'"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer flex items-center gap-1"
+                  :class="posFilter === 'NO_ADDRESS' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-700 border-red-200 hover:bg-red-50'"
+                >
+                  <span>⚠️ Alamat Kosong</span>
+                  <span x-show="posMissingAddressCount() > 0" class="font-bold" x-text="'(' + posMissingAddressCount() + ')'"></span>
+                </button>
+                <button
+                  @click="posFilter = 'NO_RESI'"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                  :class="posFilter === 'NO_RESI' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'"
+                >Belum Ada Resi</button>
+                <button
+                  @click="posFilter = 'WITH_RESI'"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                  :class="posFilter === 'WITH_RESI' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'"
+                >Sudah Ada Resi</button>
+                <button
+                  @click="posFilter = 'TERKIRIM'"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                  :class="posFilter === 'TERKIRIM' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'"
+                >Terkirim</button>
+              </div>
+            </div>
+
+            <div
+              x-show="distributionGuestsFor(distributionTab).length === 0"
+              class="p-8 text-center text-sm text-slate-500"
+            >
+              Tidak ada daftar tamu pada kategori <strong x-text="deliveryLabel(distributionTab)"></strong>.
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              <template x-for="(gst, idx) in distributionGuestsFor(distributionTab)" :key="'dst-' + gst.id">
+                <div class="px-4 py-3 flex flex-wrap items-start sm:items-center justify-between gap-3 hover:bg-slate-50/80">
+                  <div class="flex items-start gap-3 min-w-0 flex-1">
+                    <span class="w-7 text-xs font-mono text-slate-400 text-right shrink-0 mt-0.5" x-text="idx + 1"></span>
+                    <div class="min-w-0 space-y-1.5 flex-1">
+                      <div class="text-sm font-semibold text-slate-900 leading-snug" x-text="gst.name"></div>
+                      <div class="text-xs text-slate-500">
+                        <span x-show="gst.jabatan" class="text-slate-600 font-medium" x-text="gst.jabatan"></span>
+                        <span x-show="gst.jabatan"> · </span>
+                        <span x-text="groupNameForGuest(gst)"></span>
+                        <span x-show="gst.subgroup"> · <span x-text="gst.subgroup"></span></span>
+                        <span x-show="gst.kota"> · <span class="font-medium text-slate-700" x-text="'📍 ' + gst.kota"></span></span>
+                      </div>
+                      <div
+                        x-show="distributionTab === 'KIRIM_RUMAH'"
+                        class="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5"
+                      >
+                        <div>
+                          <span x-show="!gst.delivery_address">Diantar ke rumah (kurir / pengantar sudah mengetahui alamat).</span>
+                          <span x-show="gst.delivery_address"><strong>Patokan / Alamat:</strong> <span x-text="gst.delivery_address"></span></span>
+                        </div>
+                        <div x-show="gst.delivery_phone || gst.delivery_note" class="text-[11px] text-slate-500 mt-0.5">
+                          <span x-show="gst.delivery_phone">HP: <span x-text="gst.delivery_phone"></span></span>
+                          <span x-show="gst.delivery_phone && gst.delivery_note"> · </span>
+                          <span x-show="gst.delivery_note">Pengantar / Catatan: <span x-text="gst.delivery_note"></span></span>
+                        </div>
+                      </div>
+
+                      <div
+                        x-show="distributionTab === 'KIRIM_POS'"
+                        class="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 space-y-1.5"
+                      >
+                        <div x-show="gst.delivery_phone" class="text-[11px] text-slate-600">
+                          <strong>HP Penerima:</strong> <strong class="text-slate-800" x-text="gst.delivery_phone"></strong>
+                        </div>
+                        <div>
+                          <strong>Alamat Pos:</strong>
+                          <span x-show="gst.delivery_address" x-text="gst.delivery_address"></span>
+                          <span
+                            x-show="!gst.delivery_address"
+                            class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-red-100 text-red-700"
+                          >⚠️ Alamat pos masih kosong (perlu dilengkapi)</span>
+                        </div>
+
+                        <!-- Kartu Pantau Kurir & Resi -->
+                        <div class="pt-1 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
+                          <template x-if="gst.courier_name || gst.tracking_number">
+                            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                              <span x-show="gst.courier_name" class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">
+                                Kurir: <span x-text="gst.courier_name"></span>
+                              </span>
+                              <span x-show="gst.tracking_number" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-semibold">
+                                Resi: <span x-text="gst.tracking_number"></span>
+                                <button
+                                  type="button"
+                                  @click.stop="copyResi(gst.tracking_number)"
+                                  class="ml-1 text-[10px] underline font-sans hover:text-emerald-950 cursor-pointer no-print"
+                                >Salin</button>
+                              </span>
+                              <span x-show="gst.delivery_note" class="text-slate-500">· <span x-text="gst.delivery_note"></span></span>
+                            </div>
+                          </template>
+                          <template x-if="!gst.courier_name && !gst.tracking_number">
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
+                              ⏳ Belum diinput kurir & nomor resi
+                            </span>
+                          </template>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0 flex-wrap no-print">
+                    <button
+                      type="button"
+                      @click.stop="openWaSendModal(gst)"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition cursor-pointer"
+                      title="Kirim / salin pesan undangan & resi lewat WhatsApp"
+                    >
+                      💬 Kirim WA
+                    </button>
+                    <button
+                      x-show="distributionTab === 'KIRIM_POS' && !isPimpinan"
+                      @click.stop="openResiModal(gst)"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 transition cursor-pointer"
+                    >
+                      📝 Lengkapi / Resi
+                    </button>
+                    <button
+                      x-show="distributionTab !== 'BELUM_DIATUR'"
+                      @click.stop="toggleDeliverySent(gst)"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer"
+                      :class="gst.delivery_status === 'TERKIRIM' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                      x-text="gst.delivery_status === 'TERKIRIM' ? '✓ Terkirim' : 'Belum Kirim'"
+                    ></button>
+                    <button
+                      @click.stop="openGuestActionModal(gst)"
+                      class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                      aria-label="Menu titik tiga tamu"
+                    >
+                      <span class="text-lg leading-none font-bold">⋮</span>
+                    </button>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- PRINT-ONLY: LABEL AMPLOP KIRIM POS (2 KOLOM SIAP TEMPEL) -->
+          <div x-show="printingDistribution && distributionPrintMode === 'labels'" class="hidden print:block space-y-3">
+            <h1 class="text-base font-bold border-b border-slate-300 pb-1">Label Amplop Pengiriman Pos — UndanganKu</h1>
+            <div class="grid grid-cols-2 gap-3">
+              <template x-for="gst in distributionGuestsFor('KIRIM_POS')" :key="'lbl-' + gst.id">
+                <div class="print-label-card border border-slate-800 rounded-lg p-3 space-y-1 text-xs">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Kepada Yth.</div>
+                  <div class="font-bold text-sm text-slate-900 leading-snug" x-text="gst.name"></div>
+                  <div x-show="gst.delivery_phone" class="font-semibold text-slate-800">
+                    HP: <span x-text="gst.delivery_phone"></span>
+                  </div>
+                  <div class="text-slate-800 leading-snug" x-text="gst.delivery_address || '(Alamat belum dilengkapi)'"></div>
+                  <div class="pt-1 border-t border-slate-200 text-[10px] text-slate-500 flex items-center justify-between gap-2">
+                    <span x-text="groupNameForGuest(gst)"></span>
+                    <span x-show="gst.tracking_number" x-text="(gst.courier_name ? gst.courier_name + ' · ' : '') + gst.tracking_number"></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+          <!-- PRINT-ONLY: TANDA TERIMA BUNDEL TITIP KANTOR -->
+          <div x-show="printingDistribution && distributionPrintMode === 'receipt'" class="hidden print:block space-y-6">
+            <template x-for="bnd in receiptBundles()" :key="'rcp-' + bnd.officeId">
+              <div class="print-label-card border border-slate-400 rounded-xl p-5 space-y-4">
+                <div class="border-b border-slate-300 pb-3 flex items-start justify-between gap-4">
+                  <div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Tanda Terima Penyerahan Undangan</div>
+                    <h2 class="text-lg font-bold text-slate-900 mt-0.5" x-text="'Kantor ' + bnd.officeName"></h2>
+                    <div class="text-xs text-slate-600 mt-0.5" x-text="bnd.officeAddress || 'Alamat kantor belum diisi'"></div>
+                    <div x-show="bnd.officePic" class="text-xs text-slate-700 mt-0.5">PIC Kantor: <strong x-text="bnd.officePic"></strong></div>
+                  </div>
+                  <div class="text-right text-xs text-slate-700 shrink-0">
+                    <div>Total Berkas: <strong class="text-sm" x-text="bnd.items.length + ' undangan'"></strong></div>
+                    <div x-text="new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })"></div>
+                  </div>
+                </div>
+
+                <table class="w-full text-xs border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-300 text-left">
+                      <th class="py-1.5 w-8">No</th>
+                      <th class="py-1.5">Nama Tamu Undangan</th>
+                      <th class="py-1.5">Jabatan</th>
+                      <th class="py-1.5 w-16 text-center">Cek</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(gst, idx) in bnd.items" :key="'rcp-row-' + gst.id">
+                      <tr class="border-b border-slate-200">
+                        <td class="py-1 text-slate-500" x-text="idx + 1"></td>
+                        <td class="py-1 font-medium text-slate-900" x-text="gst.name"></td>
+                        <td class="py-1 text-slate-600" x-text="gst.jabatan || gst.subgroup || '-'"></td>
+                        <td class="py-1 text-center"><span class="inline-block w-3.5 h-3.5 border border-slate-700"></span></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+
+                <div class="grid grid-cols-2 gap-8 pt-6 text-xs text-center">
+                  <div>
+                    <div class="text-slate-600">Diserahkan oleh (Panitia),</div>
+                    <div class="h-16"></div>
+                    <div class="border-t border-slate-400 mx-8 pt-1 font-semibold">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</div>
+                  </div>
+                  <div>
+                    <div class="text-slate-600" x-text="'Diterima oleh (Kantor ' + bnd.officeName + '),'"></div>
+                    <div class="h-16"></div>
+                    <div class="border-t border-slate-400 mx-8 pt-1 font-semibold">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</div>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <!-- PRINT-ONLY: DAFTAR TUGAS KURIR ANTAR KE RUMAH -->
+          <div x-show="printingDistribution && distributionPrintMode === 'courier_list'" class="hidden print:block space-y-5">
+            <div class="border-b border-slate-300 pb-2">
+              <h1 class="text-lg font-bold">Daftar Tugas Kurir Antar ke Rumah — UndanganKu</h1>
+              <p class="text-xs text-slate-600">Dicetak pada <span x-text="new Date().toLocaleString('id-ID')"></span></p>
+            </div>
+            <template x-for="drv in rumahGroupedByDriver()" :key="'pdrv-' + drv.driverName">
+              <div class="print-label-card border border-slate-300 rounded-xl p-4 space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <div class="font-bold text-sm text-slate-900" x-text="'Pengantar: ' + drv.driverName"></div>
+                  <div class="text-xs font-semibold text-slate-700" x-text="drv.items.length + ' tujuan'"></div>
+                </div>
+                <table class="w-full text-xs border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-300 text-left">
+                      <th class="py-1 w-7">No</th>
+                      <th class="py-1">Nama Tamu &amp; Instansi</th>
+                      <th class="py-1">Patokan / Alamat &amp; HP</th>
+                      <th class="py-1 w-14 text-center">Terkirim</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(it, idx) in drv.items" :key="'pdrv-it-' + it.guest.id">
+                      <tr class="border-b border-slate-200">
+                        <td class="py-1 text-slate-500 align-top" x-text="idx + 1"></td>
+                        <td class="py-1 align-top">
+                          <div class="font-semibold text-slate-900" x-text="it.guest.name"></div>
+                          <div class="text-[10px] text-slate-600" x-text="it.groupName + (it.guest.jabatan ? ' · ' + it.guest.jabatan : '')"></div>
+                        </td>
+                        <td class="py-1 text-slate-700 align-top">
+                          <div x-text="it.guest.delivery_address || 'Kurir sudah mengetahui rumah'"></div>
+                          <div x-show="it.guest.delivery_phone" class="font-semibold" x-text="'HP: ' + it.guest.delivery_phone"></div>
+                        </td>
+                        <td class="py-1 text-center align-top"><span class="inline-block w-3.5 h-3.5 border border-slate-700 mt-0.5"></span></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+          </div>
+        </main>
+      </div>
+
+      <!-- VIEW 3: DASHBOARD RINGKAS (SUMMARY & PROGRESS) -->
+      <div x-show="activeView === 'summary'" class="flex-1 flex flex-col min-w-0">
+        <header x-show="!isPimpinan" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100"
+                aria-label="Buka menu"
+              >☰</button>
+              <div>
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Ringkasan Acara</h1>
+                <p class="text-xs text-slate-500">Rekap total undangan per sesi, progress distribusi, dan tindak lanjut</p>
+              </div>
+            </div>
+            <button
+              @click="printCurrentTab()"
+              class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer"
+            >
+              🖨️ Cetak Ringkasan
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 space-y-5 w-full" :class="isPimpinan ? 'max-w-6xl mx-auto' : ''">
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-1">
+              <div class="text-xs font-semibold text-slate-500">Total Undangan Aktif</div>
+              <div class="text-2xl font-bold text-slate-900" x-text="summaryStats().totalGuests"></div>
+              <div class="text-[11px] text-slate-500"><span x-text="summaryStats().totalGroups"></span> instansi / kelompok</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-1">
+              <div class="text-xs font-semibold text-emerald-700">Undangan Terkirim</div>
+              <div class="text-2xl font-bold text-emerald-700">
+                <span x-text="summaryStats().sentCount"></span>
+                <span class="text-sm font-semibold text-emerald-600" x-text="'(' + summaryStats().sentPercent + '%)'"></span>
+              </div>
+              <div class="w-full h-1.5 bg-emerald-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-600 transition-all" :style="'width:' + summaryStats().sentPercent + '%'"></div>
+              </div>
+            </div>
+
+            <div
+              @click="openPendingPosAddresses()"
+              class="bg-white rounded-2xl border p-4 space-y-1 cursor-pointer transition hover:shadow-xs"
+              :class="summaryStats().posMissingAddress > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'"
+            >
+              <div class="text-xs font-semibold text-amber-800">Alamat Pos Kosong</div>
+              <div class="text-2xl font-bold text-amber-700" x-text="summaryStats().posMissingAddress"></div>
+              <div class="text-[11px] text-amber-700/80"><span x-text="summaryStats().posMissingResi"></span> belum ada resi Pos →</div>
+            </div>
+
+            <div
+              @click="openOverlapModal()"
+              class="bg-white rounded-2xl border p-4 space-y-1 cursor-pointer transition hover:shadow-xs"
+              :class="summaryStats().unresolvedOverlaps > 0 ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200'"
+            >
+              <div class="text-xs font-semibold text-indigo-800">Rangkap / Nama Sama</div>
+              <div class="text-2xl font-bold text-indigo-700" x-text="summaryStats().unresolvedOverlaps"></div>
+              <div class="text-[11px] text-indigo-700/80">Klik untuk tinjau pimpinan →</div>
+            </div>
+          </div>
+
+          <!-- Rekap Sesi & Progress Distribusi -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Kartu Rekap Per Sesi Acara -->
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-bold text-slate-900">Rekap Tamu per Sesi Acara</h2>
+                <span class="text-xs text-slate-500">3 Waktu Pelaksanaan</span>
+              </div>
+              <div class="space-y-3">
+                <template x-for="ses in summaryStats().bySession" :key="'sum-ses-' + ses.id">
+                  <div class="rounded-xl border border-slate-200 p-3.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span
+                        @click="activeSession = ses.id; setActiveView('board')"
+                        class="font-bold text-sm text-slate-900 hover:text-emerald-700 cursor-pointer"
+                        x-text="ses.label"
+                      ></span>
+                      <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span x-text="ses.count"></span> tamu (<span x-text="ses.percent"></span>%)
+                      </span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-emerald-500" :style="'width:' + ses.percent + '%'"></div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                      <template x-for="grp in ses.groups" :key="'sum-grp-' + grp.id">
+                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                          <span x-text="grp.name"></span>: <strong x-text="grp.count"></strong>
+                        </span>
+                      </template>
+                      <span x-show="ses.groups.length === 0" class="text-[11px] text-slate-400">Belum ada kelompok di sesi ini</span>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </section>
+
+            <!-- Kartu Progress Distribusi Per Jalur -->
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-bold text-slate-900">Progress Jalur Pengiriman</h2>
+                <button
+                  type="button"
+                  @click="setActiveView('distribution')"
+                  class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                >Buka Distribusi →</button>
+              </div>
+              <div class="space-y-3">
+                <div
+                  @click="distributionTab = 'TITIP_KANTOR'; setActiveView('distribution')"
+                  class="rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 space-y-2 cursor-pointer hover:bg-emerald-50/60 transition"
+                >
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-emerald-950">🏢 Ikut / Titip Kantor</span>
+                    <span class="text-xs font-semibold text-emerald-800" x-text="summaryStats().byMethod.TITIP_KANTOR.sent + ' / ' + summaryStats().byMethod.TITIP_KANTOR.total + ' terkirim'"></span>
+                  </div>
+                  <div class="w-full h-2 bg-emerald-100 rounded-full overflow-hidden">
+                    <div
+                      class="h-full bg-emerald-600"
+                      :style="'width:' + (summaryStats().byMethod.TITIP_KANTOR.total ? Math.round((summaryStats().byMethod.TITIP_KANTOR.sent / summaryStats().byMethod.TITIP_KANTOR.total) * 100) : 0) + '%'"
+                    ></div>
+                  </div>
+                </div>
+
+                <div
+                  @click="distributionTab = 'KIRIM_RUMAH'; setActiveView('distribution')"
+                  class="rounded-xl border border-blue-200 bg-blue-50/30 p-3.5 space-y-2 cursor-pointer hover:bg-blue-50/60 transition"
+                >
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-blue-950">🏠 Antar ke Rumah</span>
+                    <span class="text-xs font-semibold text-blue-800" x-text="summaryStats().byMethod.KIRIM_RUMAH.sent + ' / ' + summaryStats().byMethod.KIRIM_RUMAH.total + ' terkirim'"></span>
+                  </div>
+                  <div class="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
+                    <div
+                      class="h-full bg-blue-600"
+                      :style="'width:' + (summaryStats().byMethod.KIRIM_RUMAH.total ? Math.round((summaryStats().byMethod.KIRIM_RUMAH.sent / summaryStats().byMethod.KIRIM_RUMAH.total) * 100) : 0) + '%'"
+                    ></div>
+                  </div>
+                </div>
+
+                <div
+                  @click="distributionTab = 'KIRIM_POS'; setActiveView('distribution')"
+                  class="rounded-xl border border-amber-200 bg-amber-50/30 p-3.5 space-y-2 cursor-pointer hover:bg-amber-50/60 transition"
+                >
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-amber-950">📮 Kirim Pos / Ekspedisi</span>
+                    <span class="text-xs font-semibold text-amber-800" x-text="summaryStats().byMethod.KIRIM_POS.sent + ' / ' + summaryStats().byMethod.KIRIM_POS.total + ' terkirim'"></span>
+                  </div>
+                  <div class="w-full h-2 bg-amber-100 rounded-full overflow-hidden">
+                    <div
+                      class="h-full bg-amber-600"
+                      :style="'width:' + (summaryStats().byMethod.KIRIM_POS.total ? Math.round((summaryStats().byMethod.KIRIM_POS.sent / summaryStats().byMethod.KIRIM_POS.total) * 100) : 0) + '%'"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+
+      <!-- VIEW 4: KELOLA AKUN PENGGUNA (HALAMAN PENUH — RESPONSIF DI HP) -->
+      <div x-show="activeView === 'users' && isAdmin" class="flex-1 flex flex-col min-w-0 no-print">
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+                aria-label="Buka menu"
+              >☰</button>
+              <div class="min-w-0">
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Kelola Akun Pengguna</h1>
+                <p class="text-xs text-slate-500 truncate">Tambah panitia, atur status akun, dan kelola link Pimpinan</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="setActiveView('board')"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              ← Daftar Tamu
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 max-w-4xl w-full mx-auto space-y-5">
+          <!-- Form Tambah / Edit User -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900" x-text="editingUserId ? 'Edit Akun Pengguna' : 'Buat Akun Baru'"></h2>
+              <button
+                x-show="editingUserId"
+                type="button"
+                @click="resetUserForm()"
+                class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >Batal Edit</button>
+            </div>
+
+            <form @submit.prevent="submitUserForm()" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-6">
+                <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Username / Email</label>
+                <input
+                  type="text"
+                  x-model="userForm.username"
+                  :disabled="Boolean(editingUserId)"
+                  placeholder="panitia2"
+                  class="w-full rounded-xl border border-slate-300 bg-white disabled:bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
+                  required
+                />
+              </div>
+              <div class="sm:col-span-6">
+                <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Nama Lengkap</label>
+                <input
+                  type="text"
+                  x-model="userForm.nama"
+                  placeholder="Sekretariat Panitia"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
+                  required
+                />
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
+                  <span x-show="!editingUserId && userForm.role !== 'PIMPINAN'">Password</span>
+                  <span x-show="!editingUserId && userForm.role === 'PIMPINAN'">Password (opsional, pakai Link)</span>
+                  <span x-show="editingUserId">Password Baru (opsional)</span>
+                </label>
+                <input
+                  type="password"
+                  x-model="userForm.password"
+                  :required="!editingUserId && userForm.role !== 'PIMPINAN'"
+                  :disabled="isFirebaseMode && Boolean(editingUserId) && (!currentUser || editingUserId !== currentUser.id)"
+                  :placeholder="userForm.role === 'PIMPINAN' ? 'Otomatis jika dikosongkan' : (isFirebaseMode ? 'Minimal 6 karakter' : 'Minimal 4 karakter')"
+                  class="w-full rounded-xl border border-slate-300 bg-white disabled:bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
+                />
+                <p
+                  x-show="isFirebaseMode && Boolean(editingUserId) && (!currentUser || editingUserId !== currentUser.id)"
+                  class="text-[11px] text-amber-700 mt-1"
+                >
+                  Di mode Firebase Spark, reset password user lain dilakukan lewat Firebase Console → Authentication.
+                </p>
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Peran / Role</label>
+                <select x-model="userForm.role" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none">
+                  <option value="PANITIA">PANITIA (Login)</option>
+                  <option value="PIMPINAN">PIMPINAN (Link Khusus)</option>
+                  <option value="ADMIN">ADMIN (Penuh)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-3 flex items-center sm:items-end pb-1">
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700 py-2 cursor-pointer">
+                  <input type="checkbox" x-model="userForm.is_aktif" class="w-4 h-4 rounded text-emerald-600" />
+                  <span>Akun Aktif</span>
+                </label>
+              </div>
+
+              <div class="sm:col-span-12 flex flex-col sm:flex-row justify-end gap-2 pt-1">
+                <button
+                  x-show="editingUserId"
+                  type="button"
+                  @click="resetUserForm()"
+                  class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 cursor-pointer"
+                >
+                  Batal Edit
+                </button>
+                <button
+                  type="submit"
+                  class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer"
+                >
+                  <span x-text="editingUserId ? 'Simpan Perubahan User' : 'Buat Akun Baru'"></span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Kotak URL Link Akses Pimpinan -->
+          <div
+            x-show="generatedLinkBox"
+            class="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2.5"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-bold text-amber-900">
+                Link Akses Tanpa Login — <span x-text="generatedLinkBox ? generatedLinkBox.nama : ''"></span>
+              </div>
+              <button @click="generatedLinkBox = null" class="text-amber-700 hover:text-amber-900 text-sm px-1 cursor-pointer">✕</button>
+            </div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                readonly
+                :value="generatedLinkBox ? generatedLinkBox.url : ''"
+                @click="$event.target.select()"
+                class="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-mono text-slate-700 outline-none"
+              />
+              <button
+                type="button"
+                @click="copyGeneratedLink(false)"
+                class="px-4 py-2.5 sm:py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+              >
+                📋 Salin URL
+              </button>
+            </div>
+            <p class="text-[11px] text-amber-800 leading-relaxed">
+              Kirim link ini ke Pimpinan. Token di URL membawa identitas user tanpa perlu form login. Klik <strong>Reset Link</strong> kapan saja untuk membatalkan link lama.
+            </p>
+          </div>
+
+          <!-- Daftar Akun Pengguna -->
+          <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Daftar Akun Terdaftar (<span x-text="usersList.length"></span>)</h2>
+            </div>
+
+            <div x-show="usersLoading" class="bg-white rounded-2xl border border-slate-200 text-xs text-slate-400 text-center py-8">Memuat daftar pengguna...</div>
+
+            <template x-for="u in usersList" :key="u.id">
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm text-slate-900" x-text="u.nama"></span>
+                    <span
+                      class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                      :class="u.role === 'ADMIN' ? 'bg-indigo-100 text-indigo-700' : (u.role === 'PIMPINAN' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')"
+                      x-text="u.role"
+                    ></span>
+                    <span
+                      x-show="!u.is_aktif"
+                      class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700"
+                    >Nonaktif</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">@<span x-text="u.username"></span></div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button
+                    x-show="u.is_aktif && (!isFirebaseMode || u.role === 'PIMPINAN')"
+                    @click="generateAccessLink(u, false)"
+                    class="px-3 py-1.5 rounded-xl text-xs border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold cursor-pointer"
+                  >🔗 Salin Link</button>
+                  <button
+                    x-show="u.is_aktif && u.role === 'PIMPINAN'"
+                    @click="generateAccessLink(u, true)"
+                    class="px-3 py-1.5 rounded-xl text-xs border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer"
+                  >🔄 Reset Link</button>
+                  <button
+                    @click="editUser(u)"
+                    class="px-3 py-1.5 rounded-xl text-xs border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer"
+                  >✏️ Edit</button>
+                  <button
+                    x-show="!currentUser || currentUser.id !== u.id"
+                    @click="removeUser(u)"
+                    class="px-3 py-1.5 rounded-xl text-xs border border-red-200 hover:bg-red-50 text-red-600 font-medium cursor-pointer"
+                  >🗑️ Hapus</button>
+                </div>
+              </div>
+            </template>
+          </section>
+        </main>
+      </div>
+
+      <!-- VIEW 5: KELOLA INSTANSI / KELOMPOK (HALAMAN PENUH) -->
+      <div x-show="activeView === 'groups'" class="flex-1 flex flex-col min-w-0 no-print">
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+                aria-label="Buka menu"
+              >☰</button>
+              <div class="min-w-0">
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Kelola Instansi / Kelompok</h1>
+                <p class="text-xs text-slate-500 truncate">Tambah kelompok tamu, atur sesi acara, alamat kantor, dan PIC</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="setActiveView('board')"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+            >← Daftar Tamu</button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 max-w-4xl w-full mx-auto space-y-5">
+          <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900">Tambah Instansi / Kelompok Baru</h2>
+            <form @submit.prevent="submitAddGroup()" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <input
+                  type="text"
+                  x-model="groupForm.name"
+                  placeholder="Nama instansi / kelompok baru"
+                  class="sm:col-span-7 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none"
+                  required
+                />
+                <select
+                  x-model="groupForm.session"
+                  class="sm:col-span-5 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none"
+                >
+                  <template x-for="ses in sessions" :key="'grp-ses-' + ses.id">
+                    <option :value="ses.id" x-text="ses.label"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <input
+                  type="text"
+                  x-model="groupForm.office_address"
+                  placeholder="Alamat Kantor Sekretariat (opsional, untuk Titip Kantor)"
+                  class="sm:col-span-6 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none"
+                />
+                <input
+                  type="text"
+                  x-model="groupForm.office_pic"
+                  placeholder="PIC / No. Telp Kantor"
+                  class="sm:col-span-4 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none"
+                />
+                <button
+                  type="submit"
+                  class="sm:col-span-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 cursor-pointer"
+                >Tambah</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="space-y-4">
+            <template x-for="ses in sessions" :key="'list-ses-' + ses.id">
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500" x-text="ses.label"></div>
+                <div x-show="groupsInSession(ses.id).length === 0" class="text-xs text-slate-400 italic py-2">Belum ada kelompok di sesi ini</div>
+                <div class="space-y-2">
+                  <template x-for="grp in groupsInSession(ses.id)" :key="'mgr-' + grp.id">
+                    <div class="rounded-xl border border-slate-200 px-3.5 py-3 bg-slate-50/70">
+                      <template x-if="editingGroupId !== grp.id">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                          <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-900" x-text="grp.name"></div>
+                            <div class="text-xs text-slate-500 mt-0.5">
+                              <span x-text="grp.office_address || 'Alamat kantor belum diisi'"></span>
+                              <span x-show="grp.office_pic"> · PIC: <span x-text="grp.office_pic"></span></span>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <button @click="startRenameGroup(grp)" class="text-xs px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer">✏️ Edit / Alamat</button>
+                            <button @click="deleteGroupItem(grp)" class="text-xs px-3 py-1.5 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-600 font-medium cursor-pointer">🗑️ Hapus</button>
+                          </div>
+                        </div>
+                      </template>
+                      <template x-if="editingGroupId === grp.id">
+                        <div class="space-y-2.5">
+                          <input type="text" x-model="editingGroupName" placeholder="Nama instansi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none" />
+                          <input type="text" x-model="editingGroupOfficeAddress" placeholder="Alamat kantor sekretariat" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white outline-none" />
+                          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input type="text" x-model="editingGroupOfficePic" placeholder="PIC / No. Telp kantor" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white outline-none" />
+                            <div class="flex items-center gap-2">
+                              <button @click="saveRenameGroup(grp)" class="flex-1 sm:flex-none text-xs px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold cursor-pointer">Simpan</button>
+                              <button @click="editingGroupId = null" class="flex-1 sm:flex-none text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 cursor-pointer">Batal</button>
+                            </div>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </section>
+        </main>
+      </div>
+
+      <!-- VIEW 6: TINJAU RANGKAP JABATAN / NAMA SAMA (HALAMAN PENUH) -->
+      <div x-show="activeView === 'overlaps'" class="flex-1 flex flex-col min-w-0 no-print">
+        <header x-show="!isPimpinan" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+                aria-label="Buka menu"
+              >☰</button>
+              <div class="min-w-0">
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Tinjau Nama Sama / Rangkap Jabatan</h1>
+                <p class="text-xs text-slate-500 truncate">Tetapkan Rangkap Jabatan Resmi, atur pengiriman, atau hapus entri ganda</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="setActiveView('board')"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+            >← Daftar Tamu</button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 space-y-4 w-full" :class="isPimpinan ? 'max-w-6xl mx-auto' : 'max-w-5xl mx-auto'">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                Sistem tidak menghapus data secara otomatis. Pimpinan dapat memutuskan apakah data berikut memang <strong>Rangkap Jabatan Resmi</strong> (tetap dipertahankan semua), mengatur ulang pengirimannya, atau menghapus entri ganda.
+              </p>
+              <button
+                x-show="isPimpinan"
+                type="button"
+                @click="setActiveView('board')"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+              >← Kembali ke Daftar Tamu</button>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap pt-1">
+              <button
+                type="button"
+                @click="overlapFilter = 'UNRESOLVED'"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer"
+                :class="overlapFilter === 'UNRESOLVED' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+              >Belum Ditinjau (<span x-text="unresolvedOverlapGroups().length"></span>)</button>
+              <button
+                type="button"
+                @click="overlapFilter = 'RESOLVED'"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer"
+                :class="overlapFilter === 'RESOLVED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+              >Rangkap Jabatan Resmi (<span x-text="resolvedOverlapGroups().length"></span>)</button>
+              <button
+                type="button"
+                @click="overlapFilter = 'ALL'"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer"
+                :class="overlapFilter === 'ALL' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+              >Semua (<span x-text="overlapClusters().clusters.length"></span>)</button>
+            </div>
+          </div>
+
+          <div
+            x-show="filteredOverlapClusters().length === 0"
+            class="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500"
+          >
+            <span x-show="overlapFilter === 'UNRESOLVED'">Semua indikasi nama sama / rangkap jabatan sudah ditinjau.</span>
+            <span x-show="overlapFilter !== 'UNRESOLVED'">Tidak ada data pada kategori ini.</span>
+          </div>
+
+          <div class="space-y-3">
+            <template x-for="cluster in filteredOverlapClusters()" :key="'ovc-' + cluster.id">
+              <div
+                class="rounded-2xl border bg-white p-4 space-y-3"
+                :class="cluster.resolved ? 'border-emerald-200' : 'border-indigo-200'"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                  <div class="flex items-center gap-2 flex-wrap min-w-0">
+                    <span class="font-bold text-slate-900 text-sm sm:text-base" x-text="cluster.displayName"></span>
+                    <span
+                      class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      :class="cluster.resolved ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'"
+                      x-text="cluster.resolved ? '✓ Rangkap Jabatan Resmi' : cluster.items.length + ' data terdeteksi'"
+                    ></span>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      x-show="!cluster.resolved"
+                      :disabled="overlapResolving"
+                      @click="resolveOverlapCluster(cluster, 'RANGKAP_RESMI')"
+                      class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                    >✓ Tetapkan Rangkap Jabatan (Simpan Semua)</button>
+                    <button
+                      type="button"
+                      x-show="cluster.resolved"
+                      :disabled="overlapResolving"
+                      @click="resolveOverlapCluster(cluster, '')"
+                      class="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                    >↺ Tinjau Ulang</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <template x-for="it in cluster.items" :key="'ov-it-' + it.guest.id">
+                    <div
+                      class="rounded-xl border bg-slate-50/50 p-3.5 space-y-2 flex flex-col justify-between"
+                      :class="overlapHighlightId === it.guest.id ? 'border-indigo-400 ring-2 ring-indigo-100 bg-indigo-50/20' : 'border-slate-200'"
+                    >
+                      <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[11px] font-bold uppercase tracking-wide text-emerald-700" x-text="it.groupName"></span>
+                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600" x-text="it.sessionLabel"></span>
+                        </div>
+                        <div class="text-sm font-semibold text-slate-900 leading-snug" x-text="it.guest.name"></div>
+                        <div x-show="it.guest.jabatan" class="text-xs font-medium text-indigo-700" x-text="'Jabatan: ' + it.guest.jabatan"></div>
+                        <div x-show="!it.guest.jabatan" class="text-xs text-slate-400">Jabatan: belum dicantumkan</div>
+                        <div class="text-[11px] text-slate-500">
+                          <span x-show="it.guest.subgroup">Bagian: <span x-text="it.guest.subgroup"></span> · </span>
+                          <span x-show="it.guest.kota">Kota: <span x-text="it.guest.kota"></span> · </span>
+                          <span>Kirim: <strong x-text="deliveryLabel(it.guest.delivery_method)"></strong></span>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/70">
+                        <button
+                          type="button"
+                          @click="openGuestActionModal(it.guest); switchActionMode('delivery')"
+                          class="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold cursor-pointer"
+                        >📦 Atur Kirim</button>
+                        <button
+                          type="button"
+                          @click="removeGuest(it.guest)"
+                          class="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold cursor-pointer"
+                        >🗑️ Hapus Ini</button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </main>
+      </div>
+
+      <!-- VIEW 7: DATA TERHAPUS / SAMPAH (HALAMAN PENUH — ADMIN ONLY) -->
+      <div x-show="activeView === 'trash' && isAdmin" class="flex-1 flex flex-col min-w-0 no-print">
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+                aria-label="Buka menu"
+              >☰</button>
+              <div class="min-w-0">
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Data Tamu Terhapus (Sampah)</h1>
+                <p class="text-xs text-slate-500 truncate">Riwayat penghapusan &amp; pemulihan (restore) data tamu</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="setActiveView('board')"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+            >← Daftar Tamu</button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 max-w-4xl w-full mx-auto space-y-4">
+          <div x-show="trashLoading" class="bg-white rounded-2xl border border-slate-200 text-xs text-slate-400 text-center py-8">Memuat data Sampah...</div>
+
+          <div
+            x-show="!trashLoading && trashList.length === 0"
+            class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500"
+          >
+            Sampah kosong. Belum ada data tamu yang dihapus.
+          </div>
+
+          <div x-show="!trashLoading && trashList.length > 0" class="space-y-3">
+            <template x-for="item in trashList" :key="'trash-' + item.id">
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="min-w-0 space-y-1.5">
+                  <div class="font-bold text-sm text-slate-900" x-text="item.name"></div>
+                  <div class="text-xs text-slate-600">
+                    Asal: <strong x-text="item.group_name"></strong>
+                    <span x-show="item.subgroup"> · <span x-text="item.subgroup"></span></span>
+                    <span x-show="item.session"> (<span x-text="sessionLabel(item.session)"></span>)</span>
+                  </div>
+                  <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1 inline-block">
+                    Dihapus oleh:
+                    <strong x-text="item.deleted_by_nama || '-'"></strong>
+                    (@<span x-text="item.deleted_by_username || '-'"></span> · <span x-text="item.deleted_by_role || '-'"></span>)
+                    pada <span x-text="formatTimestamp(item.deleted_at)"></span>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    @click="restoreTrashedGuest(item)"
+                    class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                  >♻️ Restore</button>
+                  <button
+                    @click="permanentDeleteTrashedGuest(item)"
+                    class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-medium cursor-pointer"
+                  >Hapus Permanen</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </main>
+      </div>
+
+      <!-- VIEW 8: IMPORT EXCEL / CSV (HALAMAN PENUH) -->
+      <div x-show="activeView === 'import'" class="flex-1 flex flex-col min-w-0 no-print">
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+                aria-label="Buka menu"
+              >☰</button>
+              <div class="min-w-0">
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Import Tamu dari Excel / CSV</h1>
+                <p class="text-xs text-slate-500 truncate">Unggah file .xlsx/.csv lengkap dengan preview &amp; deteksi duplikat</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="setActiveView('board')"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+            >← Daftar Tamu</button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 max-w-5xl w-full mx-auto space-y-5">
+          <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+            <p class="text-xs text-slate-600">
+              Kolom yang dikenali otomatis: <strong>Nama Tamu</strong>, <strong>Jabatan</strong>, <strong>Instansi / Kelompok</strong>, <strong>Sub-Bagian</strong>, <strong>No. HP</strong>, dan <strong>Alamat</strong>.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sesi Default (jika instansi baru)</label>
+                <select x-model="importDefaultSession" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none">
+                  <template x-for="ses in sessions" :key="'imps-' + ses.id">
+                    <option :value="ses.id" x-text="ses.label"></option>
+                  </template>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Kelompok Default (jika kolom Instansi kosong)</label>
+                <select x-model="importDefaultGroupId" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none">
+                  <template x-for="g in groups" :key="'impg-' + g.id">
+                    <option :value="g.id" x-text="g.name + ' (' + sessionLabel(g.session) + ')'"></option>
+                  </template>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-center gap-2 flex-wrap">
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  @change="handleImportFileChange($event)"
+                  class="text-xs text-slate-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+                />
+                <span x-show="importLoading" class="text-xs text-indigo-700 font-medium">Membaca file...</span>
+              </div>
+              <button
+                type="button"
+                @click="downloadImportSample()"
+                class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer"
+              >⬇️ Download Contoh Template (.xlsx)</button>
+            </div>
+          </section>
+
+          <section x-show="importRows.length > 0" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-slate-600">
+                Preview <strong x-text="importFileName"></strong> (<span x-text="importRows.length"></span> baris terbaca, <strong class="text-emerald-700" x-text="importIncludedCount()"></strong> siap diimpor)
+              </div>
+              <button
+                type="button"
+                :disabled="importSubmitting || importIncludedCount() === 0"
+                @click="submitImportExcel()"
+                class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-sm font-semibold cursor-pointer"
+                x-text="importSubmitting ? 'Mengimpor...' : 'Import ' + importIncludedCount() + ' Tamu Sekarang'"
+              ></button>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-xs min-w-[540px]">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3 text-left w-10">Pilih</th>
+                    <th class="py-2.5 px-3 text-left">Nama Tamu</th>
+                    <th class="py-2.5 px-3 text-left">Jabatan</th>
+                    <th class="py-2.5 px-3 text-left">Instansi / Bagian</th>
+                    <th class="py-2.5 px-3 text-left">Kota / Kab.</th>
+                    <th class="py-2.5 px-3 text-left">Status Cek</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <template x-for="(row, idx) in importRows" :key="'impr-' + idx">
+                    <tr :class="row.isDuplicate ? 'bg-amber-50/50' : 'bg-white'">
+                      <td class="py-2.5 px-3">
+                        <input type="checkbox" x-model="row.include" class="w-4 h-4 rounded border-slate-300 text-indigo-600 cursor-pointer" />
+                      </td>
+                      <td class="py-2.5 px-3 font-medium text-slate-900" x-text="row.name"></td>
+                      <td class="py-2.5 px-3 text-slate-600" x-text="row.jabatan || '-'"></td>
+                      <td class="py-2.5 px-3 text-slate-600" x-text="[row.group_name || '(Default)', row.subgroup].filter(Boolean).join(' · ')"></td>
+                      <td class="py-2.5 px-3 text-slate-600" x-text="row.kota || '-'"></td>
+                      <td class="py-2.5 px-3">
+                        <span
+                          x-show="row.isDuplicate"
+                          class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"
+                        >Duplikat (dilewati default)</span>
+                        <span
+                          x-show="!row.isDuplicate"
+                          class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800"
+                        >Siap masuk</span>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- VIEW 9: PENGATURAN TEMPLATE PESAN WHATSAPP (HALAMAN PENUH) -->
+      <div x-show="activeView === 'wa_template'" class="flex-1 flex flex-col min-w-0 no-print">
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+                aria-label="Buka menu"
+              >☰</button>
+              <div class="min-w-0">
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Template Pesan Undangan WhatsApp</h1>
+                <p class="text-xs text-slate-500 truncate">Atur isi pesan otomatis untuk undangan dan informasi resi</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="setActiveView('board')"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+            >← Daftar Tamu</button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 max-w-3xl w-full mx-auto space-y-5">
+          <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 leading-relaxed">
+              Kode otomatis yang tersedia:
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{nama}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{jabatan}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{jabatan_baris}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{sesi}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{instansi}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{jalur}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{detail_kirim}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{resi}</code>,
+              <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">{alamat}</code>.
+            </div>
+
+            <textarea
+              x-model="waTemplate"
+              rows="9"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm font-sans leading-relaxed focus:border-emerald-500 outline-none"
+            ></textarea>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
+              <button
+                type="button"
+                @click="resetWaTemplate()"
+                class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >↺ Reset Bawaan</button>
+              <button
+                type="button"
+                @click="saveWaTemplate()"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer"
+              >Simpan Template</button>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH TAMU (+ ANTI DUPLIKAT) -->
+  <div
+    x-cloak
+    x-show="guestModalOpen"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 no-print"
+  >
+    <div @click.outside="guestModalOpen = false" class="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Tambah Tamu Undangan</h3>
+        <button @click="guestModalOpen = false" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form @submit.prevent="submitAddGuest()" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nama Lengkap & Gelar</label>
+          <input
+            type="text"
+            x-model="guestForm.name"
+            placeholder="Ketik nama tamu untuk cek otomatis..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none"
+            required
+          />
+        </div>
+
+        <!-- Peringatan Duplikat Real-Time -->
+        <div
+          x-show="duplicateMatches().length > 0"
+          class="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2"
+        >
+          <div class="text-xs font-bold text-amber-800">
+            Nama mirip / sudah terdaftar (<span x-text="duplicateMatches().length"></span> ditemukan):
+          </div>
+          <div class="space-y-1.5">
+            <template x-for="m in duplicateMatches()" :key="m.guest.id">
+              <div class="flex items-center justify-between gap-2 bg-white rounded-lg px-3 py-2 border border-amber-200/70 text-xs">
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-800 truncate" x-text="m.guest.name"></div>
+                  <div class="text-slate-500 truncate">
+                    Saat ini di: <strong x-text="m.groupName"></strong> (<span x-text="m.sessionLabel"></span>)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  @click="moveExistingInsteadOfDuplicate(m)"
+                  class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+                >
+                  ⇄ Pindahkan
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Instansi / Kelompok Tujuan</label>
+          <select
+            x-model="guestForm.group_id"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none"
+            required
+          >
+            <template x-for="ses in sessions" :key="'opt-' + ses.id">
+              <optgroup :label="ses.label">
+                <template x-for="g in groupsInSession(ses.id)" :key="g.id">
+                  <option :value="g.id" x-text="g.name"></option>
+                </template>
+              </optgroup>
+            </template>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sub-Bagian / Bani (Opsional)</label>
+          <input
+            type="text"
+            x-model="guestForm.subgroup"
+            list="subgroupSuggestions"
+            placeholder="Contoh: Bani KH. Abdul Wahab Chasbullah"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none"
+          />
+          <datalist id="subgroupSuggestions">
+            <template x-for="sg in subgroupsForGroup(guestForm.group_id)" :key="sg">
+              <option :value="sg"></option>
+            </template>
+          </datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Jabatan / Kedudukan (Opsional)</label>
+          <input
+            type="text"
+            x-model="guestForm.jabatan"
+            placeholder="Contoh: Wakil Rais Syuriyah / Ketua Bidang"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Kota / Kabupaten (Opsional)</label>
+          <input
+            type="text"
+            x-model="guestForm.kota"
+            placeholder="Contoh: Jombang / Surabaya"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none"
+          />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            @click="guestModalOpen = false"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            :disabled="hasExactDuplicate()"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+          >
+            Simpan Tamu
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AKSI TAMU (TITIK 3: PILIHAN, EDIT NAMA, PINDAH GROUP, HAPUS) -->
+  <div
+    x-cloak
+    x-show="guestActionModalOpen && actionGuest"
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 no-print"
+  >
+    <div
+      @click.outside="closeGuestActionModal()"
+      class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto"
+    >
+      <!-- Header Modal -->
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span x-show="actionGuestMode === 'menu'">Pilih Aksi Tamu</span>
+            <span x-show="actionGuestMode === 'edit'">Edit Nama Tamu</span>
+            <span x-show="actionGuestMode === 'move'">Pindah Group / Sesi</span>
+            <span x-show="actionGuestMode === 'delivery'">Atur Pengiriman / Distribusi</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-base leading-snug mt-0.5" x-text="actionGuest ? actionGuest.name : ''"></h3>
+          <p class="text-xs text-slate-500 mt-0.5 truncate" x-text="groupNameForGuest(actionGuest)"></p>
+        </div>
+        <button @click="closeGuestActionModal()" class="text-slate-400 hover:text-slate-600 p-1 text-lg leading-none cursor-pointer">✕</button>
+      </div>
+
+      <!-- Mode 1: Daftar Pilihan (Menu Titik 3) -->
+      <div x-show="actionGuestMode === 'menu'" class="space-y-2.5">
+        <!-- Pilihan Cepat Pengiriman Undangan -->
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigo-950">📦 Pengiriman Undangan</span>
+            <span class="text-[11px] font-semibold text-indigo-700" x-text="actionGuest ? deliveryLabel(actionGuest.delivery_method) : ''"></span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              @click="quickSetDelivery('TITIP_KANTOR')"
+              class="px-2 py-2.5 rounded-xl border text-xs font-semibold text-center transition cursor-pointer"
+              :class="actionGuest && (!actionGuest.delivery_method || actionGuest.delivery_method === 'BELUM_DIATUR' || actionGuest.delivery_method === 'TITIP_KANTOR') ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:bg-emerald-50'"
+            >
+              🏢 Kantor
+            </button>
+            <button
+              type="button"
+              @click="quickSetDelivery('KIRIM_RUMAH')"
+              class="px-2 py-2.5 rounded-xl border text-xs font-semibold text-center transition cursor-pointer"
+              :class="actionGuest && actionGuest.delivery_method === 'KIRIM_RUMAH' ? 'border-blue-600 bg-blue-600 text-white shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:bg-blue-50'"
+            >
+              🏠 Ke Rumah
+            </button>
+            <button
+              type="button"
+              @click="quickSetDelivery('KIRIM_POS')"
+              class="px-2 py-2.5 rounded-xl border text-xs font-semibold text-center transition cursor-pointer"
+              :class="actionGuest && actionGuest.delivery_method === 'KIRIM_POS' ? 'border-amber-600 bg-amber-600 text-white shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50'"
+            >
+              📮 Kirim Pos
+            </button>
+          </div>
+          <button
+            type="button"
+            @click="switchActionMode('delivery')"
+            class="w-full text-right text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+          >
+            Atur catatan pengantar / alamat lengkap / status →
+          </button>
+        </div>
+
+        <button
+          @click="openWaSendModal(actionGuest); closeGuestActionModal()"
+          class="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 text-left transition cursor-pointer"
+        >
+          <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base shrink-0">💬</span>
+          <div>
+            <div class="text-sm font-semibold text-emerald-900">Kirim / Salin Pesan WA</div>
+            <div class="text-xs text-emerald-700">Buat pesan undangan atau info resi sesuai template</div>
+          </div>
+        </button>
+
+        <button
+          @click="switchActionMode('edit')"
+          class="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-left transition cursor-pointer"
+        >
+          <span class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-base shrink-0">✏️</span>
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Edit Nama Tamu</div>
+            <div class="text-xs text-slate-500">Ubah penulisan nama atau gelar tamu</div>
+          </div>
+        </button>
+
+        <button
+          @click="switchActionMode('move')"
+          class="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 active:bg-emerald-100 text-left transition cursor-pointer"
+        >
+          <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base font-bold shrink-0">⇄</span>
+          <div>
+            <div class="text-sm font-semibold text-emerald-900">Pindah Group / Sesi</div>
+            <div class="text-xs text-emerald-700">Pindahkan ke instansi atau waktu acara lain</div>
+          </div>
+        </button>
+
+        <button
+          @click="removeGuest(actionGuest)"
+          class="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border border-red-200 bg-red-50/50 hover:bg-red-50 active:bg-red-100 text-left transition cursor-pointer"
+        >
+          <span class="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center text-base shrink-0">🗑️</span>
+          <div>
+            <div class="text-sm font-semibold text-red-700">Hapus Tamu</div>
+            <div class="text-xs text-red-600/80">Dipindahkan ke Sampah & bisa direstore Admin</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Mode 2: Edit Nama & Jabatan via Modal (Nyaman di HP) -->
+      <form x-show="actionGuestMode === 'edit'" @submit.prevent="saveActionEditGuest()" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Nama Lengkap &amp; Gelar</label>
+          <input
+            type="text"
+            x-model="actionEditName"
+            placeholder="Masukkan nama tamu"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none"
+            required
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Jabatan / Kedudukan (Opsional)</label>
+          <input
+            type="text"
+            x-model="actionEditJabatan"
+            placeholder="Contoh: Rais Syuriyah / Ketua Bidang Fatwa"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Kota / Kabupaten (Opsional)</label>
+          <input
+            type="text"
+            x-model="actionEditKota"
+            placeholder="Contoh: Jombang / Surabaya"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            @click="switchActionMode('menu')"
+            class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            ← Kembali
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer"
+          >
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+
+      <!-- Mode 3: Pindah Group / Sesi via Modal -->
+      <div x-show="actionGuestMode === 'move'" class="space-y-4">
+        <!-- Pindah Cepat ke Sesi (Otomatis mempertahankan instansi/group asal) -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
+          <div class="text-xs font-bold text-emerald-950">Pindah Langsung ke Sesi Acara</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <template x-for="ses in sessions" :key="'qses-' + ses.id">
+              <button
+                type="button"
+                :disabled="actionGuest && sessionOfGuest(actionGuest) === ses.id"
+                @click="moveGuestToSession(actionGuest.id, ses.id, moveSubgroupInput)"
+                class="px-2 py-2 rounded-xl border text-xs font-semibold text-center transition cursor-pointer disabled:cursor-default"
+                :class="actionGuest && sessionOfGuest(actionGuest) === ses.id ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100'"
+              >
+                <span x-text="ses.label"></span>
+                <span x-show="actionGuest && sessionOfGuest(actionGuest) === ses.id" class="block text-[9px] opacity-90">saat ini</span>
+              </button>
+            </template>
+          </div>
+          <p class="text-[11px] text-emerald-800">
+            Jika di sesi tujuan belum ada instansi tersebut, instansi akan dibuatkan otomatis.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Atau Ubah Sub-Bagian (Opsional)</label>
+          <input
+            type="text"
+            x-model="moveSubgroupInput"
+            placeholder="Kosongkan untuk mempertahankan sub-bagian"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none"
+          />
+        </div>
+
+        <div class="max-h-52 overflow-y-auto space-y-3 pr-1">
+          <template x-for="blk in moveTargetsGroupedBySession()" :key="'amv-' + blk.sessionId">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5" x-text="blk.sessionLabel"></div>
+              <div x-show="blk.groups.length === 0" class="text-xs text-slate-400 italic px-1">
+                Belum ada kelompok di sesi ini (gunakan tombol sesi di atas).
+              </div>
+              <div x-show="blk.groups.length > 0" class="space-y-1.5">
+                <template x-for="tg in blk.groups" :key="'amvg-' + tg.id">
+                  <button
+                    @click="moveGuest(actionGuest.id, tg.id, moveSubgroupInput || (actionGuest ? actionGuest.subgroup : ''))"
+                    class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm border flex items-center justify-between transition cursor-pointer"
+                    :class="actionGuest && tg.id === actionGuest.group_id ? 'border-emerald-300 bg-emerald-50 font-semibold text-emerald-800' : 'border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700'"
+                  >
+                    <span class="truncate" x-text="tg.name"></span>
+                    <span x-show="actionGuest && tg.id === actionGuest.group_id" class="text-[11px] text-emerald-700 shrink-0 ml-2">saat ini</span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <div class="flex justify-start pt-1">
+          <button
+            type="button"
+            @click="switchActionMode('menu')"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            ← Kembali
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode 4: Atur Pengiriman / Distribusi via Modal -->
+      <form x-show="actionGuestMode === 'delivery'" @submit.prevent="saveActionDelivery()" class="space-y-4">
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            @click="deliveryForm.delivery_method = 'TITIP_KANTOR'"
+            class="px-2.5 py-2.5 rounded-xl border text-xs font-semibold text-center transition cursor-pointer"
+            :class="deliveryForm.delivery_method === 'TITIP_KANTOR' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600'"
+          >
+            🏢 Ikut Kantor
+          </button>
+          <button
+            type="button"
+            @click="deliveryForm.delivery_method = 'KIRIM_RUMAH'"
+            class="px-2.5 py-2.5 rounded-xl border text-xs font-semibold text-center transition cursor-pointer"
+            :class="deliveryForm.delivery_method === 'KIRIM_RUMAH' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600'"
+          >
+            🏠 Ke Rumah
+          </button>
+          <button
+            type="button"
+            @click="deliveryForm.delivery_method = 'KIRIM_POS'"
+            class="px-2.5 py-2.5 rounded-xl border text-xs font-semibold text-center transition cursor-pointer"
+            :class="deliveryForm.delivery_method === 'KIRIM_POS' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600'"
+          >
+            📮 Kirim Pos
+          </button>
+        </div>
+
+        <!-- Opsi Kantor Instansi jika TITIP_KANTOR -->
+        <div x-show="deliveryForm.delivery_method === 'TITIP_KANTOR'" class="space-y-2">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600">Ikut / Titip di Kantor Instansi</label>
+          <select
+            x-model="deliveryForm.delivery_office_group_id"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none"
+          >
+            <template x-for="g in groups" :key="'off-opt-' + g.id">
+              <option :value="g.id" x-text="g.name"></option>
+            </template>
+          </select>
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
+            <div>
+              <strong>Alamat Kantor:</strong>
+              <span x-text="(officeGroupById(deliveryForm.delivery_office_group_id) && officeGroupById(deliveryForm.delivery_office_group_id).office_address) || 'Belum diisi (bisa dilengkapi di Kelola Instansi)'"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kirim ke Rumah (tanpa wajib alamat lengkap) -->
+        <div x-show="deliveryForm.delivery_method === 'KIRIM_RUMAH'" class="space-y-3">
+          <div class="rounded-xl bg-blue-50/70 border border-blue-200 px-3 py-2 text-xs text-blue-800">
+            Tidak perlu alamat lengkap (pengantar / kurir sudah mengetahui rumahnya). Anda tetap boleh menambahkan nama pengantar atau catatan seperlunya.
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Pengantar / Catatan (Opsional)</label>
+              <input
+                type="text"
+                x-model="deliveryForm.delivery_note"
+                placeholder="Nama pengantar / patokan"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">No. HP / WA (Opsional)</label>
+              <input
+                type="text"
+                x-model="deliveryForm.delivery_phone"
+                placeholder="0812..."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Kirim Pos (No. HP Penerima di atas Alamat Lengkap, tanpa Kontak Kurir) -->
+        <div x-show="deliveryForm.delivery_method === 'KIRIM_POS'" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">No. HP Penerima (Opsional)</label>
+            <input
+              type="text"
+              x-model="deliveryForm.delivery_phone"
+              placeholder="0812..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">
+              Alamat Lengkap Tujuan Pos / Ekspedisi (Opsional)
+            </label>
+            <textarea
+              x-model="deliveryForm.delivery_address"
+              rows="2"
+              placeholder="Boleh dikosongkan dulu — bisa dilengkapi Admin secara bertahap"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none"
+            ></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Kurir / Ekspedisi</label>
+              <input
+                type="text"
+                list="courierSuggestions"
+                x-model="deliveryForm.courier_name"
+                placeholder="Pos Indonesia / JNE / J&T"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nomor Resi Pos</label>
+              <input
+                type="text"
+                x-model="deliveryForm.tracking_number"
+                placeholder="Contoh: JP1234567890"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Pengiriman -->
+        <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+          <span class="text-xs font-semibold text-slate-700">Status Pengiriman</span>
+          <select x-model="deliveryForm.delivery_status" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold outline-none">
+            <option value="BELUM_DIKIRIM">Belum Dikirim</option>
+            <option value="TERKIRIM">Sudah Terkirim</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            @click="switchActionMode('menu')"
+            class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            ← Kembali
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer"
+          >
+            Simpan Pengiriman
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SET MASSAL DISTRIBUSI PER KELOMPOK / SUB-BAGIAN -->
+  <div
+    x-cloak
+    x-show="bulkDeliveryModalOpen"
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 no-print"
+  >
+    <div @click.outside="bulkDeliveryModalOpen = false" class="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Set Distribusi Massal</h3>
+          <p class="text-xs text-slate-500">Atur seluruh tamu dalam 1 kelompok atau sub-bagian sekaligus.</p>
+        </div>
+        <button @click="bulkDeliveryModalOpen = false" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form @submit.prevent="submitBulkDelivery()" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Kelompok / Instansi</label>
+          <select
+            x-model="bulkForm.group_id"
+            @change="bulkForm.subgroup = ''"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white outline-none"
+            required
+          >
+            <template x-for="g in groups" :key="'blk-g-' + g.id">
+              <option :value="g.id" x-text="g.name + ' (' + sessionLabel(g.session) + ')'"></option>
+            </template>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sub-Bagian / Bani (Opsional)</label>
+          <select
+            x-model="bulkForm.subgroup"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white outline-none"
+          >
+            <option value="">Semua tamu di instansi ini</option>
+            <template x-for="sg in subgroupsForGroup(bulkForm.group_id)" :key="'blk-sg-' + sg">
+              <option :value="sg" x-text="sg"></option>
+            </template>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Jalur Pengiriman</label>
+          <select
+            x-model="bulkForm.delivery_method"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white outline-none"
+          >
+            <option value="TITIP_KANTOR">🏢 Ikut / Titip Kantor Instansi</option>
+            <option value="KIRIM_RUMAH">🏠 Kirim ke Rumah (pengantar tahu alamat)</option>
+            <option value="KIRIM_POS">📮 Kirim Pos / Ekspedisi (butuh alamat)</option>
+          </select>
+        </div>
+
+        <div x-show="bulkForm.delivery_method === 'TITIP_KANTOR'">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Titip ke Kantor Mana?</label>
+          <select
+            x-model="bulkForm.delivery_office_group_id"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white outline-none"
+          >
+            <option value="">Kantor instansinya sendiri (Otomatis)</option>
+            <template x-for="g in groups" :key="'blk-off-' + g.id">
+              <option :value="g.id" x-text="'Kantor ' + g.name"></option>
+            </template>
+          </select>
+        </div>
+
+        <div x-show="bulkForm.delivery_method === 'KIRIM_RUMAH'">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nama Pengantar / Catatan (Opsional)</label>
+          <input
+            type="text"
+            x-model="bulkForm.delivery_note"
+            placeholder="Contoh: Diantar Tim Kurir Putra"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none"
+          />
+        </div>
+
+        <div x-show="bulkForm.delivery_method === 'KIRIM_POS'">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Alamat Tujuan Pos (Opsional — bisa menyusul)</label>
+          <textarea
+            x-model="bulkForm.delivery_address"
+            rows="2"
+            placeholder="Boleh dikosongkan dulu jika masih memilah"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" @click="bulkDeliveryModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Terapkan ke Semua</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Datalist Rekomendasi Ekspedisi / Kurir -->
+  <datalist id="courierSuggestions">
+    <option value="Pos Indonesia"></option>
+    <option value="JNE"></option>
+    <option value="J&T Express"></option>
+    <option value="TIKI"></option>
+    <option value="SiCepat"></option>
+    <option value="Wahana"></option>
+    <option value="AnterAja"></option>
+    <option value="Lion Parcel"></option>
+  </datalist>
+
+  <!-- MODAL: INPUT KURIR & RESI POS (ADMIN / PANITIA) -->
+  <div
+    x-cloak
+    x-show="resiModalOpen && resiGuest && !isPimpinan"
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 no-print"
+  >
+    <div @click.outside="resiModalOpen = false" class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Lengkapi Alamat, Kurir & Resi Pos</div>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5 truncate" x-text="resiGuest ? resiGuest.name : ''"></h3>
+          <p class="text-xs text-slate-500 mt-0.5 truncate" x-text="resiGuest ? groupNameForGuest(resiGuest) : ''"></p>
+        </div>
+        <button @click="resiModalOpen = false" class="text-slate-400 hover:text-slate-600 text-lg leading-none">✕</button>
+      </div>
+
+      <form @submit.prevent="saveResiForm()" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">No. HP Penerima (Opsional)</label>
+          <input
+            type="text"
+            x-model="resiForm.delivery_phone"
+            placeholder="0812..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Alamat Lengkap Tujuan Pos</label>
+          <textarea
+            x-model="resiForm.delivery_address"
+            rows="2"
+            placeholder="Contoh: Jl. KH. Abdul Wahab Chasbullah No. 12, Jombang 61419"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Kurir / Ekspedisi Pos</label>
+            <input
+              type="text"
+              list="courierSuggestions"
+              x-model="resiForm.courier_name"
+              placeholder="Pos Indonesia / JNE"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nomor Resi Pengiriman</label>
+            <input
+              type="text"
+              x-model="resiForm.tracking_number"
+              placeholder="Contoh: JP1234567890"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:border-indigo-500 outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Status Pengiriman</label>
+          <select x-model="resiForm.delivery_status" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none">
+            <option value="BELUM_DIKIRIM">Belum Dikirim</option>
+            <option value="TERKIRIM">Sudah Terkirim</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Catatan Pemantauan (Opsional)</label>
+          <input
+            type="text"
+            x-model="resiForm.delivery_note"
+            placeholder="Contoh: Dikirim paket kilat, estimasi 2 hari"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none"
+          />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" @click="resiModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">Simpan Resi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PINDAH 1 GROUP / SUB-BAGIAN KE SESI LAIN -->
+  <div
+    x-cloak
+    x-show="moveGroupModalOpen && moveGroupTarget"
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 no-print"
+  >
+    <div @click.outside="moveGroupModalOpen = false" class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Pindah Group ke Sesi Lain</div>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5 truncate" x-text="moveGroupTarget ? moveGroupTarget.name : ''"></h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Sesi saat ini: <strong x-text="moveGroupTarget ? sessionLabel(moveGroupTarget.session) : ''"></strong>
+            (<span x-text="moveGroupTarget ? guestsForGroup(moveGroupTarget.id).length : 0"></span> tamu)
+          </p>
+        </div>
+        <button @click="moveGroupModalOpen = false" class="text-slate-400 hover:text-slate-600 text-lg leading-none">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Yang Dipindahkan:</label>
+          <select
+            x-model="moveGroupSubgroup"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none"
+          >
+            <option value="">Seluruh tamu dalam group ini</option>
+            <template x-for="sg in moveGroupTarget ? subgroupsForGroup(moveGroupTarget.id) : []" :key="'mg-sg-' + sg">
+              <option :value="sg" x-text="'Hanya: ' + sg"></option>
+            </template>
+          </select>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-600">Pilih Sesi Tujuan:</div>
+          <div class="grid grid-cols-1 gap-2">
+            <template x-for="ses in sessions" :key="'mg-ses-' + ses.id">
+              <button
+                type="button"
+                :disabled="moveGroupTarget && moveGroupTarget.session === ses.id"
+                @click="submitMoveGroupSession(ses.id)"
+                class="w-full px-4 py-3 rounded-xl border text-sm font-semibold flex items-center justify-between transition cursor-pointer disabled:cursor-default"
+                :class="moveGroupTarget && moveGroupTarget.session === ses.id ? 'border-slate-200 bg-slate-100 text-slate-400' : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900'"
+              >
+                <span x-text="ses.label"></span>
+                <span x-show="moveGroupTarget && moveGroupTarget.session === ses.id" class="text-xs">Sesi saat ini</span>
+                <span x-show="!moveGroupTarget || moveGroupTarget.session !== ses.id" class="text-xs font-bold">⇄ Pindah ke sini</span>
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" @click="moveGroupModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KONFIRMASI CUSTOM (MENGGANTIKAN ALERT/CONFIRM BROWSER) -->
+  <div
+    x-cloak
+    x-show="confirmModal.open"
+    class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-[1px] no-print"
+  >
+    <div
+      @click.outside="resolveConfirm(false)"
+      class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4"
+    >
+      <div class="flex items-start gap-3">
+        <div
+          class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"
+          :class="confirmModal.tone === 'red' ? 'bg-red-100 text-red-700' : (confirmModal.tone === 'amber' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700')"
+        >
+          <span x-text="confirmModal.tone === 'red' ? '⚠️' : (confirmModal.tone === 'amber' ? '🔄' : '⇄')"></span>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-base font-bold text-slate-900" x-text="confirmModal.title"></h3>
+          <p class="text-sm text-slate-600 mt-1 leading-relaxed" x-text="confirmModal.message"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          @click="resolveConfirm(false)"
+          class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium cursor-pointer"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          @click="resolveConfirm(true)"
+          class="px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-xs cursor-pointer"
+          :class="confirmModal.tone === 'red' ? 'bg-red-600 hover:bg-red-700' : (confirmModal.tone === 'amber' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700')"
+          x-text="confirmModal.confirmLabel"
+        ></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ATUR DISTRIBUSI MASSAL TAMU TERPILIH (PILIH BANYAK) -->
+  <div
+    x-cloak
+    x-show="selectedBulkDeliveryModalOpen"
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 no-print"
+  >
+    <div @click.outside="selectedBulkDeliveryModalOpen = false" class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Atur Kirim <span x-text="selectedGuestIds.length"></span> Tamu Terpilih</h3>
+          <p class="text-xs text-slate-500">Semua tamu yang dicentang akan diperbarui jalur pengirimannya sekaligus.</p>
+        </div>
+        <button @click="selectedBulkDeliveryModalOpen = false" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form @submit.prevent="submitSelectedBulkDelivery()" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Jalur Pengiriman</label>
+          <select
+            x-model="selectedBulkForm.delivery_method"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white outline-none"
+          >
+            <option value="TITIP_KANTOR">🏢 Ikut / Titip Kantor Instansi</option>
+            <option value="KIRIM_RUMAH">🏠 Antar ke Rumah</option>
+            <option value="KIRIM_POS">📮 Kirim Pos / Ekspedisi</option>
+          </select>
+        </div>
+
+        <div x-show="selectedBulkForm.delivery_method === 'TITIP_KANTOR'">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Titip ke Kantor Mana?</label>
+          <select
+            x-model="selectedBulkForm.delivery_office_group_id"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white outline-none"
+          >
+            <option value="">Kantor instansi masing-masing (Otomatis)</option>
+            <template x-for="g in groups" :key="'sblk-off-' + g.id">
+              <option :value="g.id" x-text="'Kantor ' + g.name"></option>
+            </template>
+          </select>
+        </div>
+
+        <div x-show="selectedBulkForm.delivery_method === 'KIRIM_RUMAH'">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nama Pengantar / Kurir Rumah (Opsional)</label>
+          <input
+            type="text"
+            x-model="selectedBulkForm.delivery_note"
+            placeholder="Contoh: Tim Kurir Putra / Pak Ahmad"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none"
+          />
+        </div>
+
+        <div x-show="selectedBulkForm.delivery_method === 'KIRIM_POS'">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Alamat Pos (Opsional — boleh dikosongkan dulu)</label>
+          <textarea
+            x-model="selectedBulkForm.delivery_address"
+            rows="2"
+            placeholder="Kosongkan jika alamat akan dilengkapi Admin bertahap"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" @click="selectedBulkDeliveryModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Terapkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: KIRIM / SALIN PESAN WA TAMU -->
+  <div
+    x-cloak
+    x-show="waSendModalOpen && waPreviewGuest"
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 no-print"
+  >
+    <div @click.outside="waSendModalOpen = false" class="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Pesan WhatsApp Tamu</div>
+          <h3 class="text-base font-bold text-slate-900 truncate" x-text="waPreviewGuest ? waPreviewGuest.name : ''"></h3>
+        </div>
+        <button @click="waSendModalOpen = false" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nomor WhatsApp Tujuan (Opsional jika hanya menyalin teks)</label>
+        <input
+          type="text"
+          x-model="waPreviewPhone"
+          placeholder="0812..."
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Isi Pesan (Bisa diedit seperlunya)</label>
+        <textarea
+          x-model="waPreviewText"
+          rows="7"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed focus:border-emerald-500 outline-none"
+        ></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          @click="copyTextToClipboard(waPreviewText, 'Pesan WhatsApp berhasil disalin.')"
+          class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+        >
+          📋 Salin Teks WA
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" @click="waSendModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Tutup</button>
+          <a
+            x-show="waPreviewUrl()"
+            :href="waPreviewUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer"
+          >
+            💬 Buka WhatsApp →
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

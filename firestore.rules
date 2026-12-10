@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isNonAnon() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isActiveUser() {
+      return isNonAnon()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_aktif == true;
+    }
+
+    function isAdmin() {
+      return isActiveUser()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN';
+    }
+
+    function isOperator() {
+      return isActiveUser()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['ADMIN', 'PANITIA'];
+    }
+
+    function isPimpinanSession() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/pimpinan_sessions/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/pimpinan_tokens/$(get(/databases/$(database)/documents/pimpinan_sessions/$(request.auth.uid)).data.token))
+        && get(/databases/$(database)/documents/pimpinan_tokens/$(get(/databases/$(database)/documents/pimpinan_sessions/$(request.auth.uid)).data.token)).data.active == true;
+    }
+
+    function canReadBoard() {
+      return isActiveUser() || isPimpinanSession();
+    }
+
+    function canEditGuests() {
+      return isActiveUser() || isPimpinanSession();
+    }
+
+    match /app_meta/{docId} {
+      allow read: if true;
+      allow create: if isNonAnon() && !exists(/databases/$(database)/documents/app_meta/bootstrap);
+      allow update, delete: if isAdmin();
+    }
+
+    match /users/{uid} {
+      allow get: if (isSignedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isNonAnon()
+        && request.auth.uid == uid
+        && !exists(/databases/$(database)/documents/app_meta/bootstrap)
+        && request.resource.data.role == 'ADMIN')
+        || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /pimpinan_tokens/{token} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /pimpinan_sessions/{uid} {
+      allow get: if (isSignedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.token is string
+        && exists(/databases/$(database)/documents/pimpinan_tokens/$(request.resource.data.token))
+        && get(/databases/$(database)/documents/pimpinan_tokens/$(request.resource.data.token)).data.active == true;
+      allow delete: if (isSignedIn() && request.auth.uid == uid) || isAdmin();
+    }
+
+    match /groups/{groupId} {
+      allow read: if canReadBoard();
+      allow write: if isOperator() || isPimpinanSession();
+    }
+
+    match /guests/{guestId} {
+      allow read: if canReadBoard();
+      allow create, update: if canEditGuests();
+      allow delete: if isAdmin();
+    }
+
+    match /board_chunks/{chunkId} {
+      allow read: if canReadBoard();
+      allow create, update, delete: if canEditGuests();
+    }
+  }
+}

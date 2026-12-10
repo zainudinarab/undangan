@@ -1,0 +1,31 @@
+[
+  {
+    "id": "grp_bu",
+    "name": "PP. BAHRUL ULUM",
+    "session": "sabtu_pagi"
+  },
+  {
+    "id": "grp_mui",
+    "name": "MUI JAWA TIMUR",
+    "session": "sabtu_pagi"
+  },
+  {
+    "id": "grp_pwnu",
+    "name": "PWNU JAWA TIMUR",
+    "session": "sabtu_pagi"
+  },
+  {
+    "id": "grp_idi_jatim",
+    "name": "IDI WILAYAH JAWA TIMUR",
+    "session": "sabtu_sore",
+    "office_address": "Jl. Mayjen Prof. Dr. Moestopo No. 117, Surabaya",
+    "office_pic": ""
+  },
+  {
+    "id": "grp_idi_anggota",
+    "name": "ANGGOTA IDI 2024",
+    "session": "sabtu_sore",
+    "office_address": "",
+    "office_pic": ""
+  }
+]
