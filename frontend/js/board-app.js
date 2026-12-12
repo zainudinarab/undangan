@@ -2581,8 +2581,8 @@
 
         var multiDegreePatterns = [
           /\bsubsp\.?\s*[a-z0-9.\-()]+(?:\s*\([a-z]+\))?/g,
-          /\bsp\.?\s*[a-z]{1,6}(?:[.\-][a-z]{1,6}){0,3}(?:\([a-z]+\)[a-z]*)?/g,
-          /\bm\.?\s*(?:m\.?\s*r\.?\s*s?|k\.?\s*p\.?|biomed|ked(?:\s*\.?\s*klin)?|h\.?\s*kes|kes|gizi|epid|sc)\b/g,
+          /\bsp[\s.,\-]*[a-z]{1,6}(?:[.\-][a-z]{1,6}){0,3}(?:\([a-z]+\)[a-z]*)?/g,
+          /\bm\.?\s*(?:m\.?\s*r\.?\s*s?|k\.?\s*p\.?|biomed|boimed|ked(?:\s*\.?\s*klin)?|h\.?\s*kes|kes|gizi|epid|sc)\b/g,
           /\bs\.?\s*ked\.?\b/g,
           /\bs\.?\s*pd\.?\s*i\.?\b/g,
           /\bm\.?\s*pd\.?\s*i\.?\b/g,
@@ -2627,6 +2627,7 @@
           /\bb\.?\s*bus\.?\b/g,
           /\bs\.?\s*stp\.?\b/g,
           /\bm\.?\s*ap\.?\b/g,
+          /\ba\.?\s*md\.?(?:\s*farm\.?)?\b/g,
           /\ba\.?\s*ks\.?\b/g,
         ];
 
