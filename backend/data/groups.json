@@ -27,5 +27,26 @@
     "session": "sabtu_sore",
     "office_address": "",
     "office_pic": ""
+  },
+  {
+    "id": "grp_pbnu",
+    "name": "PBNU (2026-2031)",
+    "session": "sabtu_pagi",
+    "office_address": "Jl. Kramat Raya No. 164 Jakarta-10430",
+    "office_pic": ""
+  },
+  {
+    "id": "grp_yarsis",
+    "name": "YARSIS",
+    "session": "sabtu_pagi",
+    "office_address": "",
+    "office_pic": ""
+  },
+  {
+    "id": "grp_siti_hajar",
+    "name": "RSI SITI HAJAR SIDOARJO",
+    "session": "sabtu_pagi",
+    "office_address": "",
+    "office_pic": ""
   }
 ]

@@ -2,6 +2,7 @@
 
 var cryptoUtil = require('../utils/crypto');
 var idiSeed = require('./idi-seed-data');
+var extraSeed = require('./extra-seed-data');
 
 function buildUsersSeed() {
   var now = new Date().toISOString();
@@ -449,8 +450,8 @@ function buildGuestSeed() {
     };
   });
 
-  var allGroups = groups.concat(idiSeed.buildIdiGroups());
-  var allGuests = guests.concat(idiSeed.buildIdiGuests());
+  var allGroups = groups.concat(idiSeed.buildIdiGroups(), extraSeed.buildExtraGroups());
+  var allGuests = guests.concat(idiSeed.buildIdiGuests(), extraSeed.buildExtraGuests());
 
   return { groups: allGroups, guests: allGuests };
 }

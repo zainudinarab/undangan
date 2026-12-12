@@ -507,15 +507,15 @@
         </button>
       </div>
 
-      <!-- Banner Sinkronisasi Data IDI untuk Firebase Mode -->
+      <!-- Banner Sinkronisasi Data Katalog Baru untuk Firebase Mode -->
       <div
         x-show="isFirebaseMode && !isPimpinan && idiPendingSyncCount() > 0"
         class="bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 lg:px-6 flex flex-wrap items-center justify-between gap-2 no-print"
       >
         <div class="text-xs sm:text-sm text-emerald-950 flex items-center gap-2">
-          <span>🩺</span>
+          <span>📥</span>
           <span>
-            Data <strong>IDI Wilayah Jatim &amp; Anggota IDI 2024</strong> (<strong x-text="idiPendingSyncCount()"></strong> tamu) siap dimasukkan ke sesi <strong>Sabtu Sore</strong>.
+            Data <strong x-text="pendingSeedGroupNames()"></strong> (<strong x-text="idiPendingSyncCount()"></strong> tamu) siap dimasukkan ke daftar tamu.
           </span>
         </div>
         <button
@@ -523,7 +523,7 @@
           :disabled="syncingIdiSeed"
           @click="syncPendingIdiData()"
           class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
-          x-text="syncingIdiSeed ? 'Memasukkan Data...' : 'Masukkan Data IDI ke Sabtu Sore →'"
+          x-text="syncingIdiSeed ? 'Memasukkan Data...' : 'Masukkan Data Baru →'"
         ></button>
       </div>
 

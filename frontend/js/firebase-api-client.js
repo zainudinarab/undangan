@@ -2385,17 +2385,18 @@
             });
 
             var addedGroups = 0;
+            var newlyAddedGroupIds = {};
             seedGroups.forEach(function (grp) {
               if (!grp || !grp.id || existingGroupIds[grp.id]) return;
-              if (String(grp.id).indexOf('grp_idi_') !== 0) return;
               addedGroups += 1;
+              newlyAddedGroupIds[grp.id] = true;
               groups.push(grp);
             });
 
             var toAdd = [];
             seedGuests.forEach(function (gst) {
               if (!gst || !gst.id || existingGuestIds[gst.id]) return;
-              if (String(gst.id).indexOf('idi_') !== 0) return;
+              if (!newlyAddedGroupIds[gst.group_id]) return;
               toAdd.push(gst);
             });
 

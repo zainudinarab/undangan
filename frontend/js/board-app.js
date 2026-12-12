@@ -385,12 +385,18 @@
       idiPendingSyncCount() {
         if (!this.isFirebaseMode) return 0;
         var seed = global.UNDANGANKU_SEED;
-        if (!seed || !Array.isArray(seed.guests)) return 0;
+        if (!seed || !Array.isArray(seed.groups) || !Array.isArray(seed.guests)) return 0;
         var grpIds = {};
         this.groups.forEach(function (g) {
           grpIds[g.id] = true;
         });
-        if (grpIds['grp_idi_jatim'] && grpIds['grp_idi_anggota']) {
+        var missingGroupIds = {};
+        seed.groups.forEach(function (g) {
+          if (g && g.id && !grpIds[g.id]) {
+            missingGroupIds[g.id] = true;
+          }
+        });
+        if (Object.keys(missingGroupIds).length === 0) {
           return 0;
         }
         var gstIds = {};
@@ -399,30 +405,59 @@
         });
         var pending = 0;
         seed.guests.forEach(function (g) {
-          if (g && String(g.id).indexOf('idi_') === 0 && !gstIds[g.id]) {
+          if (g && missingGroupIds[g.group_id] && !gstIds[g.id]) {
             pending += 1;
           }
         });
         return pending;
       },
 
+      pendingSeedGroupNames() {
+        var seed = global.UNDANGANKU_SEED;
+        if (!seed || !Array.isArray(seed.groups)) return '';
+        var grpIds = {};
+        this.groups.forEach(function (g) {
+          grpIds[g.id] = true;
+        });
+        return seed.groups
+          .filter(function (g) {
+            return g && g.id && !grpIds[g.id];
+          })
+          .map(function (g) {
+            return g.name;
+          })
+          .join(', ');
+      },
+
       async syncPendingIdiData() {
         if (!this.isFirebaseMode || this.syncingIdiSeed) return;
         this.syncingIdiSeed = true;
         try {
+          var seed = global.UNDANGANKU_SEED || { groups: [] };
+          var grpIdsBefore = {};
+          this.groups.forEach(function (g) {
+            grpIdsBefore[g.id] = true;
+          });
+          var pendingGroups = (seed.groups || []).filter(function (g) {
+            return g && g.id && !grpIdsBefore[g.id];
+          });
           var res = await api.syncPendingSeedCatalog();
           await this.loadBoard();
-          this.activeSession = 'sabtu_sore';
-          this.expandedGroups['grp_idi_jatim'] = true;
-          this.expandedGroups['grp_idi_anggota'] = true;
+          var self = this;
+          if (pendingGroups.length > 0) {
+            this.activeSession = pendingGroups[0].session || this.activeSession;
+            pendingGroups.forEach(function (g) {
+              self.expandedGroups[g.id] = true;
+            });
+          }
           this.notify(
-            'Data IDI berhasil dimasukkan ke Sabtu Sore (' +
+            'Data grup baru berhasil dimasukkan (' +
               (res && res.added_guests ? res.added_guests : 0) +
               ' tamu baru).',
             'success'
           );
         } catch (err) {
-          this.notify(err.message || 'Gagal memasukkan data IDI ke Firebase.', 'error');
+          this.notify(err.message || 'Gagal memasukkan data baru ke Firebase.', 'error');
         } finally {
           this.syncingIdiSeed = false;
         }
@@ -2433,8 +2468,13 @@
           r: true,
           hc: true,
           tgh: true,
+          tgk: true,
+          agh: true,
+          rkh: true,
+          ny: true,
           nyai: true,
           gus: true,
+          agus: true,
           ning: true,
           ust: true,
           ustadz: true,
@@ -2495,6 +2535,48 @@
           fisqua: true,
           binti: true,
           bin: true,
+          skm: true,
+          skep: true,
+          ns: true,
+          cht: true,
+          fisph: true,
+          fiscm: true,
+          cefhlm: true,
+          aifo: true,
+          mpsi: true,
+          spsi: true,
+          psikolog: true,
+          ak: true,
+          ipu: true,
+          dvm: true,
+          apu: true,
+          rer: true,
+          pol: true,
+          asean: true,
+          eng: true,
+          ssn: true,
+          mmpd: true,
+          mikom: true,
+          shi: true,
+          sei: true,
+          mei: true,
+          mfin: true,
+          fin: true,
+          ba: true,
+          st: true,
+          shum: true,
+          sthi: true,
+          bsc: true,
+          hons: true,
+          cssl: true,
+          grad: true,
+          dip: true,
+          sea: true,
+          mphil: true,
+          aks: true,
+          map: true,
+          sstp: true,
+          bbus: true,
         };
 
         var multiDegreePatterns = [
@@ -2529,6 +2611,23 @@
           /\bh\.?\s*c\.?\b/g,
           /\bal[-\s]?hafi[dz]h?\b/g,
           /\bsp\.?\s*[a-z]{1,3}\b/g,
+          /\bdr\.?\s*rer\.?\s*pol\.?\b/g,
+          /\bgrad\.?\s*dip\.?\s*sea\b/g,
+          /\basean\.?\s*eng\.?\b/g,
+          /\baifo[-\s]?k\b/g,
+          /\bs\.?\s*kep\.?\b/g,
+          /\b[sm]\.?\s*psi\.?\b/g,
+          /\bs\.?\s*sn\.?\b/g,
+          /\bm\.?\s*i\.?\s*kom\.?\b/g,
+          /\bs\.?\s*th\.?\s*i\.?\b/g,
+          /\bm\.?\s*m\.?\s*pd\.?\b/g,
+          /\bm\.?\s*fin\.?\b/g,
+          /\b[sm]\.?\s*e\.?\s*i\.?\b/g,
+          /\bb\.?\s*sc\.?\b/g,
+          /\bb\.?\s*bus\.?\b/g,
+          /\bs\.?\s*stp\.?\b/g,
+          /\bm\.?\s*ap\.?\b/g,
+          /\ba\.?\s*ks\.?\b/g,
         ];
 
         var results = [];
@@ -2546,18 +2645,22 @@
             .map(function (tok) {
               if (
                 tok === 'moh' ||
+                tok === 'muh' ||
                 tok === 'mohamad' ||
                 tok === 'mohammad' ||
                 tok === 'moch' ||
                 tok === 'mocham' ||
+                tok === 'mochamad' ||
                 tok === 'mochammad' ||
                 tok === 'muhamad'
               ) {
                 return 'muhammad';
               }
-              if (tok === 'achmad' || tok === 'akhmad') {
+              if (tok === 'ach' || tok === 'achmad' || tok === 'akhmad') {
                 return 'ahmad';
               }
+              if (tok === 'abd') return 'abdul';
+              if (tok === 'machfudloh') return 'machfudhoh';
               if (tok === 'cholid') return 'kholid';
               if (tok === 'choir') return 'khoir';
               return tok;
