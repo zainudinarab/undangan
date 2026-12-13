@@ -69,11 +69,16 @@
       label103Config: {
         source: 'INVITED_SESSION', // 'INVITED_SESSION' | 'SESSION_ALL' | 'GROUP' | 'KIRIM_POS'
         group_id: '',
+        search: '',
+        selectedIds: [],
+        placementMode: 'AUTO', // 'AUTO' | 'MANUAL'
+        startSlot: 1,
+        manualSlots: [],
+        previewPage: 0,
         showJabatan: true,
         showGroup: true,
         showAddress: false,
         showBorder: true,
-        startSlot: 1,
       },
       receiptOfficeId: '',
       bulkDeliveryModalOpen: false,
@@ -2961,10 +2966,12 @@
           );
           this.label103Config.group_id = (firstInSession || this.groups[0]).id;
         }
+        this.label103Config.search = '';
+        this.resetLabel103Selection(true);
         this.label103ModalOpen = true;
       },
 
-      label103Guests() {
+      label103SourceGuests() {
         var cfg = this.label103Config || {};
         var src = cfg.source || 'INVITED_SESSION';
         var self = this;
@@ -2990,10 +2997,133 @@
         });
       },
 
+      label103FilteredSourceGuests() {
+        var list = this.label103SourceGuests();
+        var q = this.normalize(this.label103Config.search || '');
+        if (!q) return list;
+        var self = this;
+        return list.filter(function (g) {
+          var hay =
+            (g.name || '') +
+            ' ' +
+            (g.jabatan || '') +
+            ' ' +
+            (g.subgroup || '') +
+            ' ' +
+            self.groupNameForGuest(g);
+          return self.normalize(hay).indexOf(q) !== -1;
+        });
+      },
+
+      resetLabel103Selection(selectAll) {
+        if (selectAll === false) {
+          this.label103Config.selectedIds = [];
+        } else {
+          this.label103Config.selectedIds = this.label103SourceGuests().map(function (g) {
+            return g.id;
+          });
+        }
+        this.label103Config.previewPage = 0;
+      },
+
+      selectFilteredLabel103(selectAll) {
+        var filtered = this.label103FilteredSourceGuests();
+        var map = {};
+        this.label103Config.selectedIds.forEach(function (id) {
+          map[id] = true;
+        });
+        filtered.forEach(function (g) {
+          if (selectAll) map[g.id] = true;
+          else delete map[g.id];
+        });
+        this.label103Config.selectedIds = Object.keys(map);
+        this.label103Config.previewPage = 0;
+      },
+
+      isLabel103GuestSelected(id) {
+        return this.label103Config.selectedIds.indexOf(id) !== -1;
+      },
+
+      toggleLabel103Guest(id) {
+        var idx = this.label103Config.selectedIds.indexOf(id);
+        if (idx === -1) {
+          this.label103Config.selectedIds.push(id);
+        } else {
+          this.label103Config.selectedIds.splice(idx, 1);
+        }
+        var totalPages = this.label103Pages().length;
+        if (this.label103Config.previewPage >= totalPages) {
+          this.label103Config.previewPage = Math.max(0, totalPages - 1);
+        }
+      },
+
+      label103Guests() {
+        var selectedMap = {};
+        (this.label103Config.selectedIds || []).forEach(function (id) {
+          selectedMap[id] = true;
+        });
+        return this.label103SourceGuests().filter(function (g) {
+          return Boolean(selectedMap[g.id]);
+        });
+      },
+
+      setLabel103PlacementMode(mode) {
+        this.label103Config.placementMode = mode;
+        this.label103Config.previewPage = 0;
+        if (mode === 'MANUAL' && this.label103Config.manualSlots.length === 0) {
+          var count = Math.min(this.label103Guests().length || 1, 12);
+          var arr = [];
+          for (var i = 1; i <= count; i++) arr.push(i);
+          this.label103Config.manualSlots = arr;
+        }
+      },
+
+      onLabel103SlotClick(pageIdx, slotNum) {
+        if (pageIdx !== 0) return;
+        if (this.label103Config.placementMode === 'MANUAL') {
+          var idx = this.label103Config.manualSlots.indexOf(slotNum);
+          if (idx === -1) {
+            this.label103Config.manualSlots.push(slotNum);
+            this.label103Config.manualSlots.sort(function (a, b) {
+              return a - b;
+            });
+          } else {
+            this.label103Config.manualSlots.splice(idx, 1);
+          }
+        } else {
+          this.label103Config.startSlot = slotNum;
+        }
+      },
+
       label103Pages() {
         var list = this.label103Guests();
         if (!list || list.length === 0) return EMPTY_ARRAY;
-        var startSlot = parseInt(this.label103Config.startSlot, 10) || 1;
+        var cfg = this.label103Config;
+
+        if (cfg.placementMode === 'MANUAL') {
+          var activeSlots = (cfg.manualSlots || [])
+            .filter(function (n) {
+              return n >= 1 && n <= 12;
+            })
+            .sort(function (a, b) {
+              return a - b;
+            });
+          var firstPage = [null, null, null, null, null, null, null, null, null, null, null, null];
+          var usedCount = 0;
+          for (var s = 0; s < activeSlots.length && usedCount < list.length; s++) {
+            firstPage[activeSlots[s] - 1] = list[usedCount];
+            usedCount++;
+          }
+          var pagesManual = [firstPage];
+          for (var p = usedCount; p < list.length; p += 12) {
+            var chunk = list.slice(p, p + 12);
+            while (chunk.length < 12) chunk.push(null);
+            pagesManual.push(chunk);
+          }
+          return pagesManual;
+        }
+
+        var startSlot = parseInt(cfg.startSlot, 10) || 1;
         if (startSlot < 1) startSlot = 1;
         if (startSlot > 12) startSlot = 12;
         var slots = [];
@@ -3004,12 +3134,12 @@
           slots.push(list[i]);
         }
         var pages = [];
-        for (var p = 0; p < slots.length; p += 12) {
-          var chunk = slots.slice(p, p + 12);
-          while (chunk.length < 12) {
-            chunk.push(null);
+        for (var q = 0; q < slots.length; q += 12) {
+          var ch = slots.slice(q, q + 12);
+          while (ch.length < 12) {
+            ch.push(null);
           }
-          pages.push(chunk);
+          pages.push(ch);
         }
         return pages;
       },
@@ -3017,7 +3147,14 @@
       printLabel103() {
         var list = this.label103Guests();
         if (!list || list.length === 0) {
-          this.notify('Tidak ada tamu pada sumber yang dipilih untuk dicetak.', 'error');
+          this.notify('Centang minimal 1 tamu yang ingin dicetak.', 'error');
+          return;
+        }
+        if (
+          this.label103Config.placementMode === 'MANUAL' &&
+          this.label103Config.manualSlots.length === 0
+        ) {
+          this.notify('Klik minimal 1 kotak di preview untuk menempatkan label.', 'error');
           return;
         }
         var self = this;

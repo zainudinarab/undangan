@@ -3393,88 +3393,242 @@
     @keydown.escape.window="label103ModalOpen = false"
     class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print"
   >
-    <div @click.outside="label103ModalOpen = false" class="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
-      <div class="flex items-start justify-between gap-2">
+    <div @click.outside="label103ModalOpen = false" class="w-full max-w-5xl max-h-[92vh] flex flex-col bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="flex items-start justify-between gap-2 px-6 py-4 border-b border-slate-200 shrink-0">
         <div>
           <h3 class="text-base font-bold text-slate-900">🏷️ Cetak Label Undangan Ukuran 103</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Ukuran standar Tom &amp; Jerry No. 103 (64 × 32 mm · 3 kolom × 4 baris = 12 label/lembar).</p>
+          <p class="text-xs text-slate-500 mt-0.5">Ukuran standar Tom &amp; Jerry No. 103 (64 × 32 mm · 3 kolom × 4 baris = 12 kotak/lembar).</p>
         </div>
         <button @click="label103ModalOpen = false" class="text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer">✕</button>
       </div>
 
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sumber Tamu</label>
-          <select
-            x-model="label103Config.source"
-            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
-          >
-            <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
-            <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
-            <option value="GROUP">Pilih 1 Instansi / Kelompok</option>
-            <option value="KIRIM_POS">Distribusi: Kirim Pos</option>
-          </select>
+      <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- KOLOM KIRI: SUMBER, CHECKLIST TAMU & OPSI -->
+        <div class="lg:col-span-5 flex flex-col gap-3 min-h-0">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sumber Tamu</label>
+            <select
+              x-model="label103Config.source"
+              @change="resetLabel103Selection(true)"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+            >
+              <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
+              <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
+              <option value="GROUP">Pilih 1 Instansi / Kelompok</option>
+              <option value="KIRIM_POS">Distribusi: Kirim Pos</option>
+            </select>
+          </div>
+
+          <div x-show="label103Config.source === 'GROUP'">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Instansi / Kelompok</label>
+            <select
+              x-model="label103Config.group_id"
+              @change="resetLabel103Selection(true)"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+            >
+              <template x-for="grp in groups" :key="'l103-grp-' + grp.id">
+                <option :value="grp.id" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></option>
+              </template>
+            </select>
+          </div>
+
+          <!-- Checklist Tamu -->
+          <div class="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50/70">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">
+                Pilih Tamu (<span class="text-emerald-700" x-text="label103Guests().length"></span> / <span x-text="label103SourceGuests().length"></span>)
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  @click="selectFilteredLabel103(true)"
+                  class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-semibold cursor-pointer"
+                >
+                  Centang Semua
+                </button>
+                <button
+                  type="button"
+                  @click="selectFilteredLabel103(false)"
+                  class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold cursor-pointer"
+                >
+                  Kosongkan
+                </button>
+              </div>
+            </div>
+
+            <input
+              type="text"
+              x-model="label103Config.search"
+              placeholder="Cari nama / jabatan / instansi..."
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-emerald-500 outline-none"
+            />
+
+            <div class="max-h-52 overflow-y-auto space-y-1 pr-1">
+              <div x-show="label103FilteredSourceGuests().length === 0" class="text-xs text-slate-400 italic py-4 text-center">
+                Tidak ada tamu yang sesuai.
+              </div>
+              <template x-for="gst in label103FilteredSourceGuests()" :key="'l103-chk-' + gst.id">
+                <label class="flex items-start gap-2 px-2 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-emerald-300 cursor-pointer text-xs">
+                  <input
+                    type="checkbox"
+                    :checked="isLabel103GuestSelected(gst.id)"
+                    @change="toggleLabel103Guest(gst.id)"
+                    class="mt-0.5 rounded border-slate-300 text-emerald-600 shrink-0"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <div class="font-semibold text-slate-900 truncate" x-text="gst.name"></div>
+                    <div class="text-[11px] text-slate-500 truncate" x-text="(gst.jabatan || gst.subgroup || '-') + ' · ' + groupNameForGuest(gst)"></div>
+                  </div>
+                </label>
+              </template>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" x-model="label103Config.showJabatan" class="rounded border-slate-300 text-emerald-600" />
+              <span>Tampilkan Jabatan</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" x-model="label103Config.showGroup" class="rounded border-slate-300 text-emerald-600" />
+              <span>Tampilkan Instansi/Grup</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" x-model="label103Config.showAddress" class="rounded border-slate-300 text-emerald-600" />
+              <span>Tampilkan Alamat/Kota</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" x-model="label103Config.showBorder" class="rounded border-slate-300 text-emerald-600" />
+              <span>Garis Kotak Potong</span>
+            </label>
+          </div>
         </div>
 
-        <div x-show="label103Config.source === 'GROUP'">
-          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Instansi / Kelompok</label>
-          <select
-            x-model="label103Config.group_id"
-            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
-          >
-            <template x-for="grp in groups" :key="'l103-grp-' + grp.id">
-              <option :value="grp.id" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></option>
-            </template>
-          </select>
-        </div>
+        <!-- KOLOM KANAN: PREVIEW LIVE 3 KOLOM x 4 BARIS (12 KOTAK) -->
+        <div class="lg:col-span-7 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs">
+              <button
+                type="button"
+                @click="setLabel103PlacementMode('AUTO')"
+                class="px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer"
+                :class="label103Config.placementMode === 'AUTO' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              >
+                Urutan Otomatis
+              </button>
+              <button
+                type="button"
+                @click="setLabel103PlacementMode('MANUAL')"
+                class="px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer"
+                :class="label103Config.placementMode === 'MANUAL' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              >
+                Pilih Kotak Manual
+              </button>
+            </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input type="checkbox" x-model="label103Config.showJabatan" class="rounded border-slate-300 text-emerald-600" />
-            <span>Tampilkan Jabatan</span>
-          </label>
-          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input type="checkbox" x-model="label103Config.showGroup" class="rounded border-slate-300 text-emerald-600" />
-            <span>Tampilkan Instansi/Grup</span>
-          </label>
-          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input type="checkbox" x-model="label103Config.showAddress" class="rounded border-slate-300 text-emerald-600" />
-            <span>Tampilkan Alamat/Kota</span>
-          </label>
-          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input type="checkbox" x-model="label103Config.showBorder" class="rounded border-slate-300 text-emerald-600" />
-            <span>Garis Kotak Potong</span>
-          </label>
-        </div>
+            <div x-show="label103Pages().length > 1" class="flex items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                :disabled="label103Config.previewPage <= 0"
+                @click="label103Config.previewPage = Math.max(0, label103Config.previewPage - 1)"
+                class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+              >
+                ←
+              </button>
+              <span class="font-semibold text-slate-700">
+                Lembar <span x-text="label103Config.previewPage + 1"></span> / <span x-text="label103Pages().length"></span>
+              </span>
+              <button
+                type="button"
+                :disabled="label103Config.previewPage >= label103Pages().length - 1"
+                @click="label103Config.previewPage = Math.min(label103Pages().length - 1, label103Config.previewPage + 1)"
+                class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+              >
+                →
+              </button>
+            </div>
+          </div>
 
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Mulai dari Posisi Label ke- (Lembar Pertama)</label>
-          <select
-            x-model.number="label103Config.startSlot"
-            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
-          >
-            <template x-for="n in 12" :key="'slot-' + n">
-              <option :value="n" x-text="'Label ke-' + n + (n === 1 ? ' (Awal lembar penuh)' : ' (Lewati ' + (n - 1) + ' label terpakai)')"></option>
-            </template>
-          </select>
-        </div>
+          <div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <span x-show="label103Config.placementMode === 'AUTO'">
+              Klik salah satu kotak di lembar pertama untuk menentukan <strong>posisi awal</strong> (saat ini mulai dari <strong>Kotak #<span x-text="label103Config.startSlot"></span></strong>), lalu semua tamu otomatis berurutan.
+            </span>
+            <span x-show="label103Config.placementMode === 'MANUAL'">
+              Klik kotak mana saja (1–12) di lembar pertama untuk memilih posisi stiker yang ingin diisi (aktif: <strong x-text="label103Config.manualSlots.length"></strong> kotak — <span x-text="label103Config.manualSlots.join(', ') || 'belum ada'"></span>).
+            </span>
+          </div>
 
-        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
-          Siap cetak: <strong x-text="label103Guests().length"></strong> label
-          (<strong x-text="label103Pages().length"></strong> lembar ukuran 103).
-          <div class="text-[11px] text-emerald-700 mt-0.5">Tip: Pada dialog Print browser, atur <strong>Margins: None</strong> dan <strong>Scale: 100%</strong> agar ukuran 64 × 32 mm presisi.</div>
+          <!-- Grid Preview 3x4 -->
+          <div class="rounded-2xl border border-slate-300 bg-slate-100 p-3">
+            <div x-show="label103Guests().length === 0" class="py-16 text-center text-xs text-slate-500">
+              Centang minimal 1 tamu di sebelah kiri untuk melihat preview label.
+            </div>
+
+            <div x-show="label103Guests().length > 0" class="grid grid-cols-3 gap-2">
+              <template
+                x-for="(gst, sIdx) in (label103Pages()[label103Config.previewPage] || [])"
+                :key="'prev-slot-' + label103Config.previewPage + '-' + sIdx"
+              >
+                <button
+                  type="button"
+                  @click="onLabel103SlotClick(label103Config.previewPage, sIdx + 1)"
+                  class="relative min-h-[78px] rounded-lg p-2 text-left flex flex-col justify-center transition overflow-hidden cursor-pointer"
+                  :class="[
+                    gst ? 'bg-white shadow-xs' : 'bg-slate-200/60 text-slate-400',
+                    label103Config.showBorder ? 'border border-dashed border-slate-400' : 'border border-slate-200',
+                    label103Config.previewPage === 0 && label103Config.placementMode === 'MANUAL' && label103Config.manualSlots.indexOf(sIdx + 1) !== -1 ? 'ring-2 ring-emerald-500' : '',
+                    label103Config.previewPage === 0 && label103Config.placementMode === 'AUTO' && label103Config.startSlot === (sIdx + 1) ? 'ring-2 ring-emerald-500' : ''
+                  ]"
+                >
+                  <span class="absolute top-1 right-1.5 text-[9px] font-bold text-slate-400" x-text="sIdx + 1"></span>
+                  <template x-if="gst">
+                    <div class="space-y-0.5 pr-3">
+                      <div class="text-[9px] text-slate-400 leading-none">Kepada Yth.</div>
+                      <div class="text-[11px] font-bold text-slate-900 leading-tight line-clamp-2" x-text="gst.name"></div>
+                      <div
+                        x-show="label103Config.showJabatan && (gst.jabatan || gst.subgroup)"
+                        class="text-[9.5px] text-slate-600 leading-tight truncate"
+                        x-text="gst.jabatan || gst.subgroup"
+                      ></div>
+                      <div
+                        x-show="label103Config.showGroup"
+                        class="text-[9px] font-semibold text-slate-600 leading-tight truncate"
+                        x-text="groupNameForGuest(gst)"
+                      ></div>
+                      <div
+                        x-show="label103Config.showAddress && (gst.delivery_address || gst.kota)"
+                        class="text-[9px] text-slate-500 leading-tight truncate"
+                        x-text="gst.delivery_address || gst.kota"
+                      ></div>
+                    </div>
+                  </template>
+                  <template x-if="!gst">
+                    <div class="text-center text-[10px] italic">
+                      Kosong
+                    </div>
+                  </template>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs text-emerald-900">
+            Siap cetak: <strong x-text="label103Guests().length"></strong> label
+            (<strong x-text="label103Pages().length"></strong> lembar ukuran 103).
+            <span class="text-[11px] text-emerald-700">Tip Print: atur <strong>Margins: None</strong> &amp; <strong>Scale: 100%</strong>.</span>
+          </div>
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" @click="label103ModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
+      <div class="flex items-center justify-end gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
+        <button type="button" @click="label103ModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
         <button
           type="button"
           :disabled="label103Guests().length === 0"
           @click="printLabel103()"
-          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+          class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
         >
-          🖨️ Cetak Label 103
+          🖨️ Cetak Label 103 (<span x-text="label103Guests().length"></span>)
         </button>
       </div>
     </div>
