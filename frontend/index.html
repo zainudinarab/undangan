@@ -854,6 +854,10 @@
                                   x-show="gst.is_invited"
                                   class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"
                                 >✓ Diundang</span>
+                                <span
+                                  x-show="gst.is_printed"
+                                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200"
+                                >🖨️ Tercetak</span>
                               </div>
                               <div x-show="gst.jabatan || gst.kota" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 leading-snug mt-0.5">
                                 <span x-show="gst.jabatan" x-text="gst.jabatan"></span>
@@ -891,6 +895,17 @@
                               class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer"
                             >📮 Pos</span>
 
+                            <button
+                              type="button"
+                              x-show="gst.is_invited || gst.is_printed"
+                              @click.stop="toggleGuestPrinted(gst)"
+                              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer shrink-0"
+                              :class="gst.is_printed
+                                ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200'"
+                              :title="gst.is_printed ? 'Klik untuk ubah ke Belum Cetak' : 'Tandai label undangan sudah tercetak'"
+                              x-text="gst.is_printed ? '🖨️ Tercetak' : 'Belum Cetak'"
+                            ></button>
                             <button
                               type="button"
                               @click.stop="toggleGuestInvited(gst)"
@@ -3417,6 +3432,7 @@
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
             >
               <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
+              <option value="INVITED_UNPRINTED" x-text="'Tamu Diundang (Belum Cetak) — Sesi ' + sessionLabel(activeSession)"></option>
               <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
               <option value="GROUP">Pilih 1 Instansi / Kelompok</option>
               <option value="KIRIM_POS">Distribusi: Kirim Pos</option>
@@ -3480,7 +3496,10 @@
                     class="mt-0.5 rounded border-slate-300 text-emerald-600 shrink-0"
                   />
                   <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-slate-900 truncate" x-text="gst.name"></div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-semibold text-slate-900 truncate" x-text="gst.name"></span>
+                      <span x-show="gst.is_printed" class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-bold shrink-0">Tercetak</span>
+                    </div>
                     <div class="text-[11px] text-slate-500 truncate" x-text="(gst.jabatan || gst.subgroup || '-') + ' · ' + groupNameForGuest(gst)"></div>
                   </div>
                 </label>
@@ -3800,16 +3819,22 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
-        <button type="button" @click="label103ModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
-        <button
-          type="button"
-          :disabled="label103Guests().length === 0"
-          @click="printLabel103()"
-          class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
-        >
-          🖨️ Cetak Label 103 (<span x-text="label103Guests().length"></span>)
-        </button>
+      <div class="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" x-model="label103Config.autoMarkPrinted" class="rounded border-slate-300 text-blue-600" />
+          <span>Otomatis tandai <strong>Tercetak</strong> setelah print</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <button type="button" @click="label103ModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
+          <button
+            type="button"
+            :disabled="label103Guests().length === 0"
+            @click="printLabel103()"
+            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+          >
+            🖨️ Cetak Label 103 (<span x-text="label103Guests().length"></span>)
+          </button>
+        </div>
       </div>
     </div>
   </div>

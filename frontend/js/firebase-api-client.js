@@ -1753,6 +1753,76 @@
         };
       });
     },
+    updateGuestPrinted: async function (id, isPrinted) {
+      return await runChunkMutation(function (meta) {
+        var cid = meta.guest_chunks && meta.guest_chunks[id];
+        if (!cid) throw new Error('Tamu tidak ditemukan.');
+        return {
+          chunkIds: [cid],
+          apply: function (ctx) {
+            var list = ctx.chunksMap[cid].guests;
+            var idx = list.findIndex(function (g) {
+              return g.id === id;
+            });
+            if (idx === -1) throw new Error('Tamu tidak ditemukan.');
+            var updated = Object.assign({}, list[idx], {
+              is_printed: Boolean(isPrinted),
+            });
+            list[idx] = updated;
+            var touched = {};
+            touched[cid] = true;
+            return { touchedChunks: touched, result: updated };
+          },
+        };
+      });
+    },
+    bulkUpdateGuestPrinted: async function (guestIds, isPrinted) {
+      var ids = Array.isArray(guestIds) ? guestIds : [];
+      if (ids.length === 0) return { updated_count: 0, guests: [] };
+      return await runChunkMutation(function (meta) {
+        var chunkMap = {};
+        var idSet = {};
+        ids.forEach(function (id) {
+          var sId = String(id);
+          idSet[sId] = true;
+          var cid = meta.guest_chunks && meta.guest_chunks[sId];
+          if (cid) chunkMap[cid] = true;
+        });
+        var targetCids = Object.keys(chunkMap);
+        if (targetCids.length === 0) {
+          return {
+            chunkIds: [],
+            apply: function () {
+              return { touchedChunks: {}, result: { updated_count: 0, guests: [] } };
+            },
+          };
+        }
+        return {
+          chunkIds: targetCids,
+          apply: function (ctx) {
+            var touched = {};
+            var updatedGuests = [];
+            targetCids.forEach(function (cid) {
+              var list = ctx.chunksMap[cid].guests;
+              var changed = false;
+              for (var i = 0; i < list.length; i++) {
+                if (idSet[list[i].id]) {
+                  var u = Object.assign({}, list[i], { is_printed: Boolean(isPrinted) });
+                  list[i] = u;
+                  updatedGuests.push(u);
+                  changed = true;
+                }
+              }
+              if (changed) touched[cid] = true;
+            });
+            return {
+              touchedChunks: touched,
+              result: { updated_count: updatedGuests.length, guests: updatedGuests },
+            };
+          },
+        };
+      });
+    },
     updateGuestDelivery: async function (id, payload) {
       var actor = await getCurrentActorInfo();
       return await runChunkMutation(function (meta) {
@@ -1772,29 +1842,6 @@
             var updated = Object.assign({}, current, built.patch, {
               updated_at: new Date().toISOString(),
               updated_by: actor.nama,
-            });
-            list[idx] = updated;
-            var touched = {};
-            touched[cid] = true;
-            return { touchedChunks: touched, result: updated };
-          },
-        };
-      });
-    },
-    updateGuestInvite: async function (id, isInvited) {
-      return await runChunkMutation(function (meta) {
-        var cid = meta.guest_chunks && meta.guest_chunks[id];
-        if (!cid) throw new Error('Tamu tidak ditemukan.');
-        return {
-          chunkIds: [cid],
-          apply: function (ctx) {
-            var list = ctx.chunksMap[cid].guests;
-            var idx = list.findIndex(function (g) {
-              return g.id === id;
-            });
-            if (idx === -1) throw new Error('Tamu tidak ditemukan.');
-            var updated = Object.assign({}, list[idx], {
-              is_invited: Boolean(isInvited),
             });
             list[idx] = updated;
             var touched = {};

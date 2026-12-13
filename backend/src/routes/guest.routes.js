@@ -597,6 +597,74 @@ router.put('/guests/:id', authMiddleware.requireGuestEditor, async function (req
   }
 });
 
+// PATCH /api/guests/:id/printed (Tandai / batalkan status label tercetak — Admin & Panitia)
+router.patch('/guests/:id/printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var id = req.params.id;
+    var guests = await db.getCollection('guests');
+    var idx = guests.findIndex(function (g) {
+      return g.id === id;
+    });
+    if (idx === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tamu tidak ditemukan.',
+      });
+    }
+
+    var current = guests[idx];
+    var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
+    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    guests[idx] = updated;
+    await db.setCollection('guests', guests);
+
+    return res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/guests/bulk-printed (Tandai banyak tamu sebagai tercetak / belum cetak — Admin & Panitia)
+router.post('/guests/bulk-printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var body = req.body || {};
+    var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
+    var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var idSet = {};
+    guestIds.forEach(function (id) {
+      idSet[String(id)] = true;
+    });
+
+    var guests = await db.getCollection('guests');
+    var updatedCount = 0;
+    var updatedGuests = [];
+    var nextGuests = guests.map(function (g) {
+      if (!idSet[g.id]) return g;
+      updatedCount += 1;
+      var u = Object.assign({}, g, { is_printed: isPrinted });
+      updatedGuests.push(u);
+      return u;
+    });
+
+    if (updatedCount > 0) {
+      await db.setCollection('guests', nextGuests);
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        updated_count: updatedCount,
+        guests: updatedGuests,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // PATCH /api/guests/:id/delivery (Atur distribusi undangan per tamu — Admin, Panitia, Pimpinan)
 router.patch('/guests/:id/delivery', authMiddleware.requireGuestEditor, async function (req, res, next) {
   try {
@@ -633,6 +701,74 @@ router.patch('/guests/:id/delivery', authMiddleware.requireGuestEditor, async fu
     return res.json({
       success: true,
       data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/guests/:id/printed (Tandai / batalkan status label tercetak — Admin & Panitia)
+router.patch('/guests/:id/printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var id = req.params.id;
+    var guests = await db.getCollection('guests');
+    var idx = guests.findIndex(function (g) {
+      return g.id === id;
+    });
+    if (idx === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tamu tidak ditemukan.',
+      });
+    }
+
+    var current = guests[idx];
+    var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
+    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    guests[idx] = updated;
+    await db.setCollection('guests', guests);
+
+    return res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/guests/bulk-printed (Tandai banyak tamu sebagai tercetak / belum cetak — Admin & Panitia)
+router.post('/guests/bulk-printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var body = req.body || {};
+    var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
+    var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var idSet = {};
+    guestIds.forEach(function (id) {
+      idSet[String(id)] = true;
+    });
+
+    var guests = await db.getCollection('guests');
+    var updatedCount = 0;
+    var updatedGuests = [];
+    var nextGuests = guests.map(function (g) {
+      if (!idSet[g.id]) return g;
+      updatedCount += 1;
+      var u = Object.assign({}, g, { is_printed: isPrinted });
+      updatedGuests.push(u);
+      return u;
+    });
+
+    if (updatedCount > 0) {
+      await db.setCollection('guests', nextGuests);
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        updated_count: updatedCount,
+        guests: updatedGuests,
+      },
     });
   } catch (err) {
     return next(err);
@@ -934,6 +1070,74 @@ router.patch('/guests/:id/status', authMiddleware.requireOperator, async functio
   }
 });
 
+// PATCH /api/guests/:id/printed (Tandai / batalkan status label tercetak — Admin & Panitia)
+router.patch('/guests/:id/printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var id = req.params.id;
+    var guests = await db.getCollection('guests');
+    var idx = guests.findIndex(function (g) {
+      return g.id === id;
+    });
+    if (idx === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tamu tidak ditemukan.',
+      });
+    }
+
+    var current = guests[idx];
+    var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
+    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    guests[idx] = updated;
+    await db.setCollection('guests', guests);
+
+    return res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/guests/bulk-printed (Tandai banyak tamu sebagai tercetak / belum cetak — Admin & Panitia)
+router.post('/guests/bulk-printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var body = req.body || {};
+    var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
+    var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var idSet = {};
+    guestIds.forEach(function (id) {
+      idSet[String(id)] = true;
+    });
+
+    var guests = await db.getCollection('guests');
+    var updatedCount = 0;
+    var updatedGuests = [];
+    var nextGuests = guests.map(function (g) {
+      if (!idSet[g.id]) return g;
+      updatedCount += 1;
+      var u = Object.assign({}, g, { is_printed: isPrinted });
+      updatedGuests.push(u);
+      return u;
+    });
+
+    if (updatedCount > 0) {
+      await db.setCollection('guests', nextGuests);
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        updated_count: updatedCount,
+        guests: updatedGuests,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // PATCH /api/guests/:id/invite
 router.patch('/guests/:id/invite', authMiddleware.requireGuestEditor, async function (req, res, next) {
   try {
@@ -958,6 +1162,74 @@ router.patch('/guests/:id/invite', authMiddleware.requireGuestEditor, async func
     return res.json({
       success: true,
       data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/guests/:id/printed (Tandai / batalkan status label tercetak — Admin & Panitia)
+router.patch('/guests/:id/printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var id = req.params.id;
+    var guests = await db.getCollection('guests');
+    var idx = guests.findIndex(function (g) {
+      return g.id === id;
+    });
+    if (idx === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tamu tidak ditemukan.',
+      });
+    }
+
+    var current = guests[idx];
+    var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
+    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    guests[idx] = updated;
+    await db.setCollection('guests', guests);
+
+    return res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/guests/bulk-printed (Tandai banyak tamu sebagai tercetak / belum cetak — Admin & Panitia)
+router.post('/guests/bulk-printed', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var body = req.body || {};
+    var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
+    var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var idSet = {};
+    guestIds.forEach(function (id) {
+      idSet[String(id)] = true;
+    });
+
+    var guests = await db.getCollection('guests');
+    var updatedCount = 0;
+    var updatedGuests = [];
+    var nextGuests = guests.map(function (g) {
+      if (!idSet[g.id]) return g;
+      updatedCount += 1;
+      var u = Object.assign({}, g, { is_printed: isPrinted });
+      updatedGuests.push(u);
+      return u;
+    });
+
+    if (updatedCount > 0) {
+      await db.setCollection('guests', nextGuests);
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        updated_count: updatedCount,
+        guests: updatedGuests,
+      },
     });
   } catch (err) {
     return next(err);

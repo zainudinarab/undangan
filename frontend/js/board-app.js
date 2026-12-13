@@ -83,6 +83,7 @@
         paperAlign: 'left', // 'left' | 'center' | 'right'
         offsetX: 0,
         offsetY: 0,
+        autoMarkPrinted: true,
         // Template editor
         align: 'left', // 'left' | 'center'
         nameSize: 'md', // 'sm' | 'md' | 'lg'
@@ -1837,6 +1838,24 @@
         }
       },
 
+      async toggleGuestPrinted(guest) {
+        var nextPrinted = !guest.is_printed;
+        try {
+          var updated = await api.updateGuestPrinted(guest.id, nextPrinted);
+          this.guests = this.guests.map(function (g) {
+            return g.id === updated.id ? updated : g;
+          });
+          this.notify(
+            updated.is_printed
+              ? '"' + updated.name + '" ditandai Tercetak.'
+              : 'Status Tercetak "' + updated.name + '" dibatalkan.',
+            'success'
+          );
+        } catch (err) {
+          this.notify(err.message || 'Gagal memperbarui status cetak.', 'error');
+        }
+      },
+
       async markOfficeBundleStatus(bundle, nextStatus) {
         if (!bundle || !bundle.items || bundle.items.length === 0) return;
         var ids = bundle.items.map(function (g) {
@@ -3154,7 +3173,8 @@
         });
         return this.guests.filter(function (g) {
           if (!sessionGroupIds[g.group_id]) return false;
-          if (src === 'INVITED_SESSION') return Boolean(g.invited);
+          if (src === 'INVITED_SESSION') return Boolean(g.is_invited);
+          if (src === 'INVITED_UNPRINTED') return Boolean(g.is_invited) && !g.is_printed;
           return true;
         });
       },
@@ -3331,14 +3351,33 @@
         } else {
           styleEl.textContent = '@media print { @page { size: 206mm 144mm; margin: 0; } }';
         }
+        var printedIds = list.map(function (g) {
+          return g.id;
+        });
+        var shouldMarkPrinted = Boolean(this.label103Config.autoMarkPrinted);
         this.label103ModalOpen = false;
         this.printingLabel103 = true;
         this.$nextTick(function () {
           setTimeout(function () {
             global.print();
-            setTimeout(function () {
+            setTimeout(async function () {
               self.printingLabel103 = false;
               if (styleEl) styleEl.textContent = '';
+              if (shouldMarkPrinted && printedIds.length > 0 && typeof api.bulkUpdateGuestPrinted === 'function') {
+                try {
+                  await api.bulkUpdateGuestPrinted(printedIds, true);
+                  var idSet = {};
+                  printedIds.forEach(function (id) {
+                    idSet[id] = true;
+                  });
+                  self.guests = self.guests.map(function (g) {
+                    return idSet[g.id] ? Object.assign({}, g, { is_printed: true }) : g;
+                  });
+                  self.notify(printedIds.length + ' tamu otomatis ditandai Tercetak.', 'success');
+                } catch (err) {
+                  self.notify(err.message || 'Gagal menandai status tercetak.', 'error');
+                }
+              }
             }, 300);
           }, 120);
         });

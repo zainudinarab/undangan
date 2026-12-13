@@ -169,6 +169,18 @@
         body: { is_invited: Boolean(isInvited) },
       });
     },
+    updateGuestPrinted: function (id, isPrinted) {
+      return request('/guests/' + encodeURIComponent(id) + '/printed', {
+        method: 'PATCH',
+        body: { is_printed: Boolean(isPrinted) },
+      });
+    },
+    bulkUpdateGuestPrinted: function (guestIds, isPrinted) {
+      return request('/guests/bulk-printed', {
+        method: 'POST',
+        body: { guest_ids: guestIds, is_printed: Boolean(isPrinted) },
+      });
+    },
     updateGuestDelivery: function (id, payload) {
       return request('/guests/' + encodeURIComponent(id) + '/delivery', {
         method: 'PATCH',
