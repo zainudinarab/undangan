@@ -3484,23 +3484,143 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input type="checkbox" x-model="label103Config.showJabatan" class="rounded border-slate-300 text-emerald-600" />
-              <span>Tampilkan Jabatan</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input type="checkbox" x-model="label103Config.showGroup" class="rounded border-slate-300 text-emerald-600" />
-              <span>Tampilkan Instansi/Grup</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input type="checkbox" x-model="label103Config.showAddress" class="rounded border-slate-300 text-emerald-600" />
-              <span>Tampilkan Alamat/Kota</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input type="checkbox" x-model="label103Config.showBorder" class="rounded border-slate-300 text-emerald-600" />
-              <span>Garis Kotak Potong</span>
-            </label>
+          <!-- Editor Template Label -->
+          <div class="border border-slate-200 rounded-xl p-3 space-y-2.5 bg-white">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">✏️ Edit Template Label</span>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  @click="applyLabel103Preset('NAME_ONLY')"
+                  class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-[10px] font-semibold cursor-pointer"
+                >
+                  Nama Saja
+                </button>
+                <button
+                  type="button"
+                  @click="applyLabel103Preset('DI_TEMPAT')"
+                  class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-[10px] font-semibold cursor-pointer"
+                >
+                  di Tempat
+                </button>
+                <button
+                  type="button"
+                  @click="applyLabel103Preset('DATA')"
+                  class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-[10px] font-semibold cursor-pointer"
+                >
+                  + Data
+                </button>
+              </div>
+            </div>
+
+            <!-- Baris Atas -->
+            <div class="space-y-1">
+              <label class="block text-[11px] font-semibold text-slate-600">Baris Atas (di atas nama)</label>
+              <div class="flex gap-1.5">
+                <select
+                  x-model="label103Config.topMode"
+                  @change="saveLabel103Template()"
+                  class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:border-emerald-500 outline-none"
+                >
+                  <option value="DEFAULT">Kepada Yth.</option>
+                  <option value="CUSTOM">Teks Custom</option>
+                  <option value="FIELD">Ambil dari Data</option>
+                  <option value="NONE">Kosongkan</option>
+                </select>
+                <select
+                  x-show="label103Config.topMode === 'FIELD'"
+                  x-model="label103Config.topField"
+                  @change="saveLabel103Template()"
+                  class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:border-emerald-500 outline-none"
+                >
+                  <option value="jabatan">Jabatan</option>
+                  <option value="subgroup">Sub-Bagian</option>
+                  <option value="group">Instansi / Grup</option>
+                  <option value="kota">Kota / Alamat</option>
+                </select>
+              </div>
+              <input
+                x-show="label103Config.topMode === 'CUSTOM'"
+                type="text"
+                x-model="label103Config.topCustomText"
+                @input="saveLabel103Template()"
+                placeholder="Contoh: Kepada Yth. Bapak/Ibu"
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 outline-none"
+              />
+            </div>
+
+            <!-- Baris Bawah -->
+            <div class="space-y-1">
+              <label class="block text-[11px] font-semibold text-slate-600">Baris Bawah (di bawah nama)</label>
+              <select
+                x-model="label103Config.bottomMode"
+                @change="saveLabel103Template()"
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:border-emerald-500 outline-none"
+              >
+                <option value="DATA">Ambil dari Data Undangan</option>
+                <option value="CUSTOM">Teks Custom</option>
+                <option value="BOTH">Data Undangan + Teks Custom</option>
+                <option value="NONE">Kosongkan (Nama Saja)</option>
+              </select>
+
+              <div
+                x-show="label103Config.bottomMode === 'DATA' || label103Config.bottomMode === 'BOTH'"
+                class="grid grid-cols-2 gap-1.5 pt-1"
+              >
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" x-model="label103Config.showJabatan" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                  <span>Jabatan</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" x-model="label103Config.showSubgroup" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                  <span>Sub-Bagian</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" x-model="label103Config.showGroup" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                  <span>Instansi/Grup</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" x-model="label103Config.showAddress" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                  <span>Alamat/Kota</span>
+                </label>
+              </div>
+
+              <input
+                x-show="label103Config.bottomMode === 'CUSTOM' || label103Config.bottomMode === 'BOTH'"
+                type="text"
+                x-model="label103Config.bottomCustomText"
+                @input="saveLabel103Template()"
+                placeholder="Contoh: di Tempat / Surabaya"
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 outline-none"
+              />
+            </div>
+
+            <!-- Format Teks & Garis -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div class="flex items-center gap-1.5">
+                <select
+                  x-model="label103Config.align"
+                  @change="saveLabel103Template()"
+                  class="rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                >
+                  <option value="left">Rata Kiri</option>
+                  <option value="center">Rata Tengah</option>
+                </select>
+                <select
+                  x-model="label103Config.nameSize"
+                  @change="saveLabel103Template()"
+                  class="rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                >
+                  <option value="sm">Nama Kecil</option>
+                  <option value="md">Nama Sedang</option>
+                  <option value="lg">Nama Besar</option>
+                </select>
+              </div>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                <input type="checkbox" x-model="label103Config.showBorder" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                <span>Garis Potong</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -3582,24 +3702,24 @@
                 >
                   <span class="absolute top-1 right-1.5 text-[9px] font-bold text-slate-400" x-text="sIdx + 1"></span>
                   <template x-if="gst">
-                    <div class="space-y-0.5 pr-3">
-                      <div class="text-[9px] text-slate-400 leading-none">Kepada Yth.</div>
-                      <div class="text-[11px] font-bold text-slate-900 leading-tight line-clamp-2" x-text="gst.name"></div>
+                    <div class="space-y-0.5 w-full" :class="label103Config.align === 'center' ? 'text-center' : 'text-left pr-3'">
                       <div
-                        x-show="label103Config.showJabatan && (gst.jabatan || gst.subgroup)"
-                        class="text-[9.5px] text-slate-600 leading-tight truncate"
-                        x-text="gst.jabatan || gst.subgroup"
+                        x-show="label103TopText(gst)"
+                        class="text-[9px] text-slate-400 leading-none truncate"
+                        x-text="label103TopText(gst)"
                       ></div>
                       <div
-                        x-show="label103Config.showGroup"
-                        class="text-[9px] font-semibold text-slate-600 leading-tight truncate"
-                        x-text="groupNameForGuest(gst)"
+                        class="font-bold text-slate-900 leading-tight line-clamp-2"
+                        :class="label103Config.nameSize === 'lg' ? 'text-xs' : (label103Config.nameSize === 'sm' ? 'text-[10px]' : 'text-[11px]')"
+                        x-text="gst.name"
                       ></div>
-                      <div
-                        x-show="label103Config.showAddress && (gst.delivery_address || gst.kota)"
-                        class="text-[9px] text-slate-500 leading-tight truncate"
-                        x-text="gst.delivery_address || gst.kota"
-                      ></div>
+                      <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'pbl-' + sIdx + '-' + lIdx">
+                        <div
+                          class="text-[9px] leading-tight truncate"
+                          :class="line.bold ? 'font-semibold text-slate-700' : 'text-slate-600'"
+                          x-text="line.text"
+                        ></div>
+                      </template>
                     </div>
                   </template>
                   <template x-if="!gst">
@@ -3644,24 +3764,27 @@
             :style="gst && label103Config.showBorder ? 'border: 0.3mm dashed #94a3b8;' : ''"
           >
             <template x-if="gst">
-              <div class="space-y-0.5 leading-tight">
-                <div style="font-size: 7pt; color: #475569;">Kepada Yth.</div>
-                <div style="font-size: 9pt; font-weight: 700; color: #0f172a; line-height: 1.15;" x-text="gst.name"></div>
+              <div
+                class="space-y-0.5 leading-tight"
+                :style="'text-align: ' + (label103Config.align === 'center' ? 'center' : 'left') + ';'"
+              >
                 <div
-                  x-show="label103Config.showJabatan && (gst.jabatan || gst.subgroup)"
-                  style="font-size: 7.5pt; color: #334155; line-height: 1.15;"
-                  x-text="gst.jabatan || gst.subgroup"
+                  x-show="label103TopText(gst)"
+                  style="font-size: 7pt; color: #475569;"
+                  x-text="label103TopText(gst)"
                 ></div>
                 <div
-                  x-show="label103Config.showGroup"
-                  style="font-size: 7pt; font-weight: 600; color: #334155; line-height: 1.15;"
-                  x-text="groupNameForGuest(gst)"
+                  style="font-weight: 700; color: #0f172a; line-height: 1.15;"
+                  :style="'font-size: ' + (label103Config.nameSize === 'lg' ? '10.5pt' : (label103Config.nameSize === 'sm' ? '8pt' : '9pt')) + ';'"
+                  x-text="gst.name"
                 ></div>
-                <div
-                  x-show="label103Config.showAddress && (gst.delivery_address || gst.kota)"
-                  style="font-size: 7pt; color: #475569; line-height: 1.15;"
-                  x-text="gst.delivery_address || gst.kota"
-                ></div>
+                <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'prbl-' + pIdx + '-' + sIdx + '-' + lIdx">
+                  <div
+                    style="font-size: 7.2pt; line-height: 1.15;"
+                    :style="'color: #334155; font-weight: ' + (line.bold ? '600' : '400') + ';'"
+                    x-text="line.text"
+                  ></div>
+                </template>
               </div>
             </template>
           </div>

@@ -79,6 +79,15 @@
         showGroup: true,
         showAddress: false,
         showBorder: true,
+        // Template editor
+        align: 'left', // 'left' | 'center'
+        nameSize: 'md', // 'sm' | 'md' | 'lg'
+        topMode: 'DEFAULT', // 'NONE' | 'DEFAULT' | 'CUSTOM' | 'FIELD'
+        topCustomText: 'Kepada Yth.',
+        topField: 'jabatan', // 'jabatan' | 'subgroup' | 'group' | 'kota'
+        bottomMode: 'DATA', // 'NONE' | 'DATA' | 'CUSTOM' | 'BOTH'
+        bottomCustomText: 'di Tempat',
+        showSubgroup: false,
       },
       receiptOfficeId: '',
       bulkDeliveryModalOpen: false,
@@ -2951,6 +2960,7 @@
 
       openLabel103Modal(defaultSource) {
         this.sidebarOpen = false;
+        this.loadLabel103Template();
         if (defaultSource) {
           this.label103Config.source = defaultSource;
           if (defaultSource === 'KIRIM_POS') {
@@ -2969,6 +2979,124 @@
         this.label103Config.search = '';
         this.resetLabel103Selection(true);
         this.label103ModalOpen = true;
+      },
+
+      loadLabel103Template() {
+        try {
+          var raw = global.localStorage && global.localStorage.getItem('undanganku_label103_tpl');
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return;
+          var keys = [
+            'align',
+            'nameSize',
+            'topMode',
+            'topCustomText',
+            'topField',
+            'bottomMode',
+            'bottomCustomText',
+            'showJabatan',
+            'showSubgroup',
+            'showGroup',
+            'showAddress',
+            'showBorder',
+          ];
+          var cfg = this.label103Config;
+          keys.forEach(function (k) {
+            if (parsed[k] !== undefined) cfg[k] = parsed[k];
+          });
+        } catch (e) {}
+      },
+
+      saveLabel103Template() {
+        try {
+          if (!global.localStorage) return;
+          var cfg = this.label103Config;
+          var payload = {
+            align: cfg.align,
+            nameSize: cfg.nameSize,
+            topMode: cfg.topMode,
+            topCustomText: cfg.topCustomText,
+            topField: cfg.topField,
+            bottomMode: cfg.bottomMode,
+            bottomCustomText: cfg.bottomCustomText,
+            showJabatan: cfg.showJabatan,
+            showSubgroup: cfg.showSubgroup,
+            showGroup: cfg.showGroup,
+            showAddress: cfg.showAddress,
+            showBorder: cfg.showBorder,
+          };
+          global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
+        } catch (e) {}
+      },
+
+      applyLabel103Preset(preset) {
+        var cfg = this.label103Config;
+        if (preset === 'NAME_ONLY') {
+          cfg.topMode = 'NONE';
+          cfg.bottomMode = 'NONE';
+          cfg.align = 'center';
+          cfg.nameSize = 'lg';
+        } else if (preset === 'DI_TEMPAT') {
+          cfg.topMode = 'DEFAULT';
+          cfg.bottomMode = 'CUSTOM';
+          cfg.bottomCustomText = 'di Tempat';
+          cfg.align = 'center';
+          cfg.nameSize = 'md';
+        } else if (preset === 'DATA') {
+          cfg.topMode = 'DEFAULT';
+          cfg.bottomMode = 'DATA';
+          cfg.showJabatan = true;
+          cfg.showGroup = true;
+          cfg.align = 'left';
+          cfg.nameSize = 'md';
+        }
+        this.saveLabel103Template();
+      },
+
+      label103FieldValue(gst, fieldKey) {
+        if (!gst) return '';
+        if (fieldKey === 'jabatan') return gst.jabatan || '';
+        if (fieldKey === 'subgroup') return gst.subgroup || '';
+        if (fieldKey === 'group') return this.groupNameForGuest(gst) || '';
+        if (fieldKey === 'kota') return gst.delivery_address || gst.kota || '';
+        return '';
+      },
+
+      label103TopText(gst) {
+        var cfg = this.label103Config;
+        if (cfg.topMode === 'NONE') return '';
+        if (cfg.topMode === 'DEFAULT') return 'Kepada Yth.';
+        if (cfg.topMode === 'CUSTOM') return (cfg.topCustomText || '').trim();
+        if (cfg.topMode === 'FIELD') return this.label103FieldValue(gst, cfg.topField);
+        return '';
+      },
+
+      label103BottomLines(gst) {
+        if (!gst) return [];
+        var cfg = this.label103Config;
+        if (cfg.bottomMode === 'NONE') return [];
+        var lines = [];
+        if (cfg.bottomMode === 'DATA' || cfg.bottomMode === 'BOTH') {
+          if (cfg.showJabatan && (gst.jabatan || gst.subgroup)) {
+            lines.push({ text: gst.jabatan || gst.subgroup, bold: false });
+          }
+          if (cfg.showSubgroup && gst.subgroup && gst.subgroup !== (gst.jabatan || '')) {
+            lines.push({ text: gst.subgroup, bold: false });
+          }
+          if (cfg.showGroup) {
+            var grpName = this.groupNameForGuest(gst);
+            if (grpName) lines.push({ text: grpName, bold: true });
+          }
+          if (cfg.showAddress && (gst.delivery_address || gst.kota)) {
+            lines.push({ text: gst.delivery_address || gst.kota, bold: false });
+          }
+        }
+        if (cfg.bottomMode === 'CUSTOM' || cfg.bottomMode === 'BOTH') {
+          var custom = (cfg.bottomCustomText || '').trim();
+          if (custom) lines.push({ text: custom, bold: false });
+        }
+        return lines;
       },
 
       label103SourceGuests() {
