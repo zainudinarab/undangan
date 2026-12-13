@@ -79,6 +79,7 @@
         showGroup: true,
         showAddress: false,
         showBorder: true,
+        paperSize: '103', // '103' (206x144mm) | 'A4' (210x297mm)
         // Template editor
         align: 'left', // 'left' | 'center'
         nameSize: 'md', // 'sm' | 'md' | 'lg'
@@ -3000,6 +3001,7 @@
             'showGroup',
             'showAddress',
             'showBorder',
+            'paperSize',
           ];
           var cfg = this.label103Config;
           keys.forEach(function (k) {
@@ -3025,6 +3027,7 @@
             showGroup: cfg.showGroup,
             showAddress: cfg.showAddress,
             showBorder: cfg.showBorder,
+            paperSize: cfg.paperSize,
           };
           global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
         } catch (e) {}
@@ -3286,6 +3289,17 @@
           return;
         }
         var self = this;
+        var styleEl = document.getElementById('label103-page-style');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'label103-page-style';
+          document.head.appendChild(styleEl);
+        }
+        if (this.label103Config.paperSize === 'A4') {
+          styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 0; } }';
+        } else {
+          styleEl.textContent = '@media print { @page { size: 206mm 144mm; margin: 0; } }';
+        }
         this.label103ModalOpen = false;
         this.printingLabel103 = true;
         this.$nextTick(function () {
@@ -3293,6 +3307,7 @@
             global.print();
             setTimeout(function () {
               self.printingLabel103 = false;
+              if (styleEl) styleEl.textContent = '';
             }, 300);
           }, 120);
         });

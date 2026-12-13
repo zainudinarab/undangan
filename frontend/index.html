@@ -3621,6 +3621,19 @@
                 <span>Garis Potong</span>
               </label>
             </div>
+
+            <!-- Ukuran Kertas -->
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <label class="text-[11px] font-semibold text-slate-600 shrink-0">Ukuran Kertas</label>
+              <select
+                x-model="label103Config.paperSize"
+                @change="saveLabel103Template()"
+                class="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+              >
+                <option value="103">Lembar Stiker 103 (206 × 144 mm)</option>
+                <option value="A4">Kertas A4 (210 × 297 mm)</option>
+              </select>
+            </div>
           </div>
         </div>
 
