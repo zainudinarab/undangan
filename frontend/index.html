@@ -20,10 +20,37 @@
   <style>
     [x-cloak] { display: none !important; }
     @media print {
-      aside, header, .no-print, button, input { display: none !important; }
+      aside, header, .no-print, .print-hide, button, input { display: none !important; }
       body, main { background: #fff !important; padding: 0 !important; margin: 0 !important; }
       .print-section { display: block !important; break-inside: avoid; }
       .print-label-card { break-inside: avoid; page-break-inside: avoid; }
+      .label103-sheet {
+        display: grid !important;
+        grid-template-columns: repeat(3, 64mm);
+        grid-template-rows: repeat(4, 32mm);
+        column-gap: 3mm;
+        row-gap: 2.5mm;
+        padding: 4mm;
+        width: fit-content;
+        break-after: page;
+        page-break-after: always;
+      }
+      .label103-sheet:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .label103-cell {
+        width: 64mm;
+        height: 32mm;
+        box-sizing: border-box;
+        padding: 2mm 3mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -211,7 +238,7 @@
     x-cloak
     x-show="!authChecking && isAuthenticated"
     class="min-h-screen flex"
-    :class="isPimpinan ? 'flex-col' : 'flex-row'"
+    :class="[isPimpinan ? 'flex-col' : 'flex-row', printingLabel103 ? 'print-hide' : '']"
   >
 
     <!-- TOP BAR KHUSUS PIMPINAN -->
@@ -367,6 +394,14 @@
           >
             <span>🖨️</span>
             <span>Cetak Halaman Ini</span>
+          </button>
+
+          <button
+            @click="openLabel103Modal()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-emerald-50 text-emerald-800 font-medium transition cursor-pointer"
+          >
+            <span>🏷️</span>
+            <span>Cetak Label 103</span>
           </button>
 
           <button
@@ -3349,6 +3384,136 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- MODAL: CETAK LABEL 103 (64 x 32 mm, 3x4 = 12 per lembar) -->
+  <div
+    x-cloak
+    x-show="label103ModalOpen"
+    @keydown.escape.window="label103ModalOpen = false"
+    class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print"
+  >
+    <div @click.outside="label103ModalOpen = false" class="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">🏷️ Cetak Label Undangan Ukuran 103</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Ukuran standar Tom &amp; Jerry No. 103 (64 × 32 mm · 3 kolom × 4 baris = 12 label/lembar).</p>
+        </div>
+        <button @click="label103ModalOpen = false" class="text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sumber Tamu</label>
+          <select
+            x-model="label103Config.source"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+          >
+            <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
+            <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
+            <option value="GROUP">Pilih 1 Instansi / Kelompok</option>
+            <option value="KIRIM_POS">Distribusi: Kirim Pos</option>
+          </select>
+        </div>
+
+        <div x-show="label103Config.source === 'GROUP'">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Instansi / Kelompok</label>
+          <select
+            x-model="label103Config.group_id"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+          >
+            <template x-for="grp in groups" :key="'l103-grp-' + grp.id">
+              <option :value="grp.id" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></option>
+            </template>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" x-model="label103Config.showJabatan" class="rounded border-slate-300 text-emerald-600" />
+            <span>Tampilkan Jabatan</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" x-model="label103Config.showGroup" class="rounded border-slate-300 text-emerald-600" />
+            <span>Tampilkan Instansi/Grup</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" x-model="label103Config.showAddress" class="rounded border-slate-300 text-emerald-600" />
+            <span>Tampilkan Alamat/Kota</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" x-model="label103Config.showBorder" class="rounded border-slate-300 text-emerald-600" />
+            <span>Garis Kotak Potong</span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Mulai dari Posisi Label ke- (Lembar Pertama)</label>
+          <select
+            x-model.number="label103Config.startSlot"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+          >
+            <template x-for="n in 12" :key="'slot-' + n">
+              <option :value="n" x-text="'Label ke-' + n + (n === 1 ? ' (Awal lembar penuh)' : ' (Lewati ' + (n - 1) + ' label terpakai)')"></option>
+            </template>
+          </select>
+        </div>
+
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
+          Siap cetak: <strong x-text="label103Guests().length"></strong> label
+          (<strong x-text="label103Pages().length"></strong> lembar ukuran 103).
+          <div class="text-[11px] text-emerald-700 mt-0.5">Tip: Pada dialog Print browser, atur <strong>Margins: None</strong> dan <strong>Scale: 100%</strong> agar ukuran 64 × 32 mm presisi.</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" @click="label103ModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
+        <button
+          type="button"
+          :disabled="label103Guests().length === 0"
+          @click="printLabel103()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+        >
+          🖨️ Cetak Label 103
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT-ONLY: LABEL 103 (64 x 32 mm, 3x4 = 12 per lembar) -->
+  <div x-show="printingLabel103" class="hidden print:block bg-white text-black">
+    <template x-for="(pageSlots, pIdx) in label103Pages()" :key="'l103-p-' + pIdx">
+      <div class="label103-sheet">
+        <template x-for="(gst, sIdx) in pageSlots" :key="'l103-s-' + pIdx + '-' + sIdx">
+          <div
+            class="label103-cell"
+            :style="gst && label103Config.showBorder ? 'border: 0.3mm dashed #94a3b8;' : ''"
+          >
+            <template x-if="gst">
+              <div class="space-y-0.5 leading-tight">
+                <div style="font-size: 7pt; color: #475569;">Kepada Yth.</div>
+                <div style="font-size: 9pt; font-weight: 700; color: #0f172a; line-height: 1.15;" x-text="gst.name"></div>
+                <div
+                  x-show="label103Config.showJabatan && (gst.jabatan || gst.subgroup)"
+                  style="font-size: 7.5pt; color: #334155; line-height: 1.15;"
+                  x-text="gst.jabatan || gst.subgroup"
+                ></div>
+                <div
+                  x-show="label103Config.showGroup"
+                  style="font-size: 7pt; font-weight: 600; color: #334155; line-height: 1.15;"
+                  x-text="groupNameForGuest(gst)"
+                ></div>
+                <div
+                  x-show="label103Config.showAddress && (gst.delivery_address || gst.kota)"
+                  style="font-size: 7pt; color: #475569; line-height: 1.15;"
+                  x-text="gst.delivery_address || gst.kota"
+                ></div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+    </template>
   </div>
 
 </body>

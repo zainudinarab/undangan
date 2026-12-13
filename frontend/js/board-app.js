@@ -64,6 +64,17 @@
       distributionPrintMode: 'list', // 'list' | 'labels' | 'receipt' | 'courier_list'
       printingDistribution: false,
       printingBoard: false,
+      printingLabel103: false,
+      label103ModalOpen: false,
+      label103Config: {
+        source: 'INVITED_SESSION', // 'INVITED_SESSION' | 'SESSION_ALL' | 'GROUP' | 'KIRIM_POS'
+        group_id: '',
+        showJabatan: true,
+        showGroup: true,
+        showAddress: false,
+        showBorder: true,
+        startSlot: 1,
+      },
       receiptOfficeId: '',
       bulkDeliveryModalOpen: false,
       bulkForm: {
@@ -2928,6 +2939,95 @@
             global.print();
             setTimeout(function () {
               self.printingBoard = false;
+            }, 300);
+          }, 120);
+        });
+      },
+
+      openLabel103Modal(defaultSource) {
+        this.sidebarOpen = false;
+        if (defaultSource) {
+          this.label103Config.source = defaultSource;
+          if (defaultSource === 'KIRIM_POS') {
+            this.label103Config.showAddress = true;
+          }
+        }
+        if (!this.label103Config.group_id && this.groups.length > 0) {
+          var firstInSession = this.groups.find(
+            function (g) {
+              return g.session === this.activeSession;
+            },
+            this
+          );
+          this.label103Config.group_id = (firstInSession || this.groups[0]).id;
+        }
+        this.label103ModalOpen = true;
+      },
+
+      label103Guests() {
+        var cfg = this.label103Config || {};
+        var src = cfg.source || 'INVITED_SESSION';
+        var self = this;
+        if (src === 'KIRIM_POS') {
+          return this.distributionGuestsFor('KIRIM_POS');
+        }
+        if (src === 'GROUP') {
+          if (!cfg.group_id) return EMPTY_ARRAY;
+          return this.guests.filter(function (g) {
+            return g.group_id === cfg.group_id;
+          });
+        }
+        var sessionGroupIds = {};
+        this.groups.forEach(function (grp) {
+          if (grp.session === self.activeSession) {
+            sessionGroupIds[grp.id] = true;
+          }
+        });
+        return this.guests.filter(function (g) {
+          if (!sessionGroupIds[g.group_id]) return false;
+          if (src === 'INVITED_SESSION') return Boolean(g.invited);
+          return true;
+        });
+      },
+
+      label103Pages() {
+        var list = this.label103Guests();
+        if (!list || list.length === 0) return EMPTY_ARRAY;
+        var startSlot = parseInt(this.label103Config.startSlot, 10) || 1;
+        if (startSlot < 1) startSlot = 1;
+        if (startSlot > 12) startSlot = 12;
+        var slots = [];
+        for (var k = 1; k < startSlot; k++) {
+          slots.push(null);
+        }
+        for (var i = 0; i < list.length; i++) {
+          slots.push(list[i]);
+        }
+        var pages = [];
+        for (var p = 0; p < slots.length; p += 12) {
+          var chunk = slots.slice(p, p + 12);
+          while (chunk.length < 12) {
+            chunk.push(null);
+          }
+          pages.push(chunk);
+        }
+        return pages;
+      },
+
+      printLabel103() {
+        var list = this.label103Guests();
+        if (!list || list.length === 0) {
+          this.notify('Tidak ada tamu pada sumber yang dipilih untuk dicetak.', 'error');
+          return;
+        }
+        var self = this;
+        this.label103ModalOpen = false;
+        this.printingLabel103 = true;
+        this.$nextTick(function () {
+          setTimeout(function () {
+            global.print();
+            setTimeout(function () {
+              self.printingLabel103 = false;
             }, 300);
           }, 120);
         });
