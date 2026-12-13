@@ -79,7 +79,10 @@
         showGroup: true,
         showAddress: false,
         showBorder: true,
-        paperSize: '103', // '103' (206x144mm) | 'A4' (210x297mm)
+        paperSize: 'A4', // 'A4' (210x297mm) | '103' (206x144mm)
+        paperAlign: 'left', // 'left' | 'center' | 'right'
+        offsetX: 0,
+        offsetY: 0,
         // Template editor
         align: 'left', // 'left' | 'center'
         nameSize: 'md', // 'sm' | 'md' | 'lg'
@@ -3002,6 +3005,9 @@
             'showAddress',
             'showBorder',
             'paperSize',
+            'paperAlign',
+            'offsetX',
+            'offsetY',
           ];
           var cfg = this.label103Config;
           keys.forEach(function (k) {
@@ -3028,6 +3034,9 @@
             showAddress: cfg.showAddress,
             showBorder: cfg.showBorder,
             paperSize: cfg.paperSize,
+            paperAlign: cfg.paperAlign,
+            offsetX: cfg.offsetX,
+            offsetY: cfg.offsetY,
           };
           global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
         } catch (e) {}
@@ -3055,6 +3064,28 @@
           cfg.nameSize = 'md';
         }
         this.saveLabel103Template();
+      },
+
+      label103SheetStyle() {
+        var cfg = this.label103Config;
+        var ox = parseFloat(cfg.offsetX) || 0;
+        var oy = parseFloat(cfg.offsetY) || 0;
+        var padTop = 4 + oy;
+        var padLeft = 4 + ox;
+        var alignStyle = 'margin-left: 0; margin-right: auto;';
+        if (cfg.paperAlign === 'center') {
+          alignStyle = 'margin-left: auto; margin-right: auto;';
+        } else if (cfg.paperAlign === 'right') {
+          alignStyle = 'margin-left: auto; margin-right: 0;';
+        }
+        return (
+          'padding-top: ' +
+          padTop +
+          'mm; padding-left: ' +
+          padLeft +
+          'mm; ' +
+          alignStyle
+        );
       },
 
       label103FieldValue(gst, fieldKey) {
