@@ -136,6 +136,7 @@
       actionGuest: null,
       actionGuestMode: 'menu',
       actionEditName: '',
+      actionEditSubgroup: '',
       actionEditJabatan: '',
       actionEditKota: '',
       moveSubgroupInput: '',
@@ -797,6 +798,7 @@
         this.actionGuest = guest;
         this.actionGuestMode = 'menu';
         this.actionEditName = guest.name;
+        this.actionEditSubgroup = guest.subgroup || '';
         this.actionEditJabatan = guest.jabatan || '';
         this.actionEditKota = guest.kota || '';
         this.moveSubgroupInput = '';
@@ -808,6 +810,7 @@
         this.actionGuest = null;
         this.actionGuestMode = 'menu';
         this.actionEditName = '';
+        this.actionEditSubgroup = '';
         this.actionEditJabatan = '';
         this.actionEditKota = '';
         this.moveSubgroupInput = '';
@@ -818,6 +821,7 @@
         this.actionGuestMode = mode;
         if (mode === 'edit') {
           this.actionEditName = this.actionGuest.name;
+          this.actionEditSubgroup = this.actionGuest.subgroup || '';
           this.actionEditJabatan = this.actionGuest.jabatan || '';
           this.actionEditKota = this.actionGuest.kota || '';
         } else if (mode === 'move') {
@@ -1053,6 +1057,7 @@
         try {
           var updated = await api.updateGuest(this.actionGuest.id, {
             name: trimmed,
+            subgroup: (this.actionEditSubgroup || '').trim(),
             jabatan: (this.actionEditJabatan || '').trim(),
             kota: (this.actionEditKota || '').trim(),
           });
