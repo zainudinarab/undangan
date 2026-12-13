@@ -94,6 +94,11 @@
         bottomCustomText: 'di Tempat',
         showSubgroup: false,
       },
+      printedSessionFilter: 'ALL', // 'ALL' | 'sabtu_pagi' | 'sabtu_sore' | 'minggu_siang'
+      printedStatusFilter: 'ALL', // 'ALL' | 'UNPRINTED' | 'PRINTED'
+      printedSearch: '',
+      printedSelectedIds: [],
+      printedBulkUpdating: false,
       receiptOfficeId: '',
       bulkDeliveryModalOpen: false,
       bulkForm: {
@@ -2964,6 +2969,139 @@
           this.notify(err.message || 'Gagal memperbarui status rangkap jabatan.', 'error');
         } finally {
           this.overlapResolving = false;
+        }
+      },
+
+      openPrintedView() {
+        this.sidebarOpen = false;
+        this.activeView = 'printed';
+        this.printedSelectedIds = [];
+      },
+
+      printedUnprintedInvitedCount() {
+        var list = toRaw(this.guests) || [];
+        var count = 0;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].is_invited && !list[i].is_printed) {
+            count += 1;
+          }
+        }
+        return count;
+      },
+
+      printedViewStats() {
+        var list = toRaw(this.guests) || [];
+        var totalInvited = 0;
+        var printed = 0;
+        var unprinted = 0;
+        for (var i = 0; i < list.length; i++) {
+          var g = list[i];
+          if (!g || !g.is_invited) continue;
+          totalInvited += 1;
+          if (g.is_printed) printed += 1;
+          else unprinted += 1;
+        }
+        return {
+          totalInvited: totalInvited,
+          printed: printed,
+          unprinted: unprinted,
+        };
+      },
+
+      printedViewGuests() {
+        var self = this;
+        var ses = this.printedSessionFilter || 'ALL';
+        var st = this.printedStatusFilter || 'ALL';
+        var q = this.normalize(this.printedSearch || '');
+        var groupMap = {};
+        (this.groups || []).forEach(function (grp) {
+          groupMap[grp.id] = grp;
+        });
+
+        return (this.guests || []).filter(function (g) {
+          if (!g || !g.is_invited) return false;
+          var grp = groupMap[g.group_id];
+          if (ses !== 'ALL' && (!grp || grp.session !== ses)) return false;
+          if (st === 'UNPRINTED' && g.is_printed) return false;
+          if (st === 'PRINTED' && !g.is_printed) return false;
+          if (q) {
+            var hay =
+              (g.name || '') +
+              ' ' +
+              (g.jabatan || '') +
+              ' ' +
+              (g.subgroup || '') +
+              ' ' +
+              (grp ? grp.name : '');
+            if (self.normalize(hay).indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      },
+
+      isPrintedRowSelected(id) {
+        return this.printedSelectedIds.indexOf(id) !== -1;
+      },
+
+      togglePrintedRowSelection(id) {
+        var idx = this.printedSelectedIds.indexOf(id);
+        if (idx === -1) this.printedSelectedIds.push(id);
+        else this.printedSelectedIds.splice(idx, 1);
+      },
+
+      selectAllPrintedFiltered(selectAll) {
+        if (!selectAll) {
+          this.printedSelectedIds = [];
+          return;
+        }
+        this.printedSelectedIds = this.printedViewGuests().map(function (g) {
+          return g.id;
+        });
+      },
+
+      async bulkSetPrintedFromView(isPrinted) {
+        if (this.printedBulkUpdating) return;
+        var ids = this.printedSelectedIds.slice();
+        if (ids.length === 0) {
+          this.notify('Centang minimal 1 nama terlebih dahulu.', 'error');
+          return;
+        }
+        this.printedBulkUpdating = true;
+        try {
+          await api.bulkUpdateGuestPrinted(ids, Boolean(isPrinted));
+          var idSet = {};
+          ids.forEach(function (id) {
+            idSet[id] = true;
+          });
+          this.guests = this.guests.map(function (g) {
+            return idSet[g.id] ? Object.assign({}, g, { is_printed: Boolean(isPrinted) }) : g;
+          });
+          this.printedSelectedIds = [];
+          this.notify(
+            ids.length +
+              ' tamu berhasil diubah menjadi ' +
+              (isPrinted ? 'Tercetak' : 'Belum Cetak') +
+              '.',
+            'success'
+          );
+        } catch (err) {
+          this.notify(err.message || 'Gagal memperbarui status cetak.', 'error');
+        } finally {
+          this.printedBulkUpdating = false;
+        }
+      },
+
+      exportPrintedExcel() {
+        var list = this.printedViewGuests();
+        if (list.length === 0) {
+          this.notify('Tidak ada data tamu pada filter saat ini untuk diunduh.', 'error');
+          return;
+        }
+        try {
+          var res = exporter.exportPrintedStatusExcel(this.groups, list);
+          this.notify('Berhasil mengunduh ' + res.filename + ' (' + res.count + ' baris).', 'success');
+        } catch (err) {
+          this.notify(err.message || 'Gagal mengekspor Excel Status Cetak.', 'error');
         }
       },
 

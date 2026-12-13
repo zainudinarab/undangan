@@ -392,9 +392,82 @@
     return { filename: csvName, count: rows.length, mode: 'csv' };
   }
 
+  function exportPrintedStatusExcel(groups, guests) {
+    var stamp = dateStamp();
+    var groupById = {};
+    (groups || []).forEach(function (g) {
+      groupById[g.id] = g;
+    });
+    var rows = (guests || []).map(function (gst, idx) {
+      var grp = groupById[gst.group_id];
+      var sesLabel = grp && cfg.SESSION_LABELS ? cfg.SESSION_LABELS[grp.session] || grp.session : '-';
+      return {
+        No: idx + 1,
+        Sesi: sesLabel,
+        'Instansi / Grup': grp ? grp.name : '-',
+        'Sub Bagian': gst.subgroup || '-',
+        'Nama Tamu': gst.name,
+        Jabatan: gst.jabatan || '-',
+        'Status Undangan': gst.is_invited ? 'Diundang' : 'Belum Diundang',
+        'Status Cetak': gst.is_printed ? 'Tercetak' : 'Belum Cetak',
+        'Kota / Alamat': gst.delivery_address || gst.kota || '-',
+      };
+    });
+
+    if (typeof global.XLSX !== 'undefined') {
+      var wb = global.XLSX.utils.book_new();
+      var ws = global.XLSX.utils.json_to_sheet(
+        rows.length ? rows : [{ Info: 'Tidak ada data tamu pada filter ini' }]
+      );
+      ws['!cols'] = [
+        { wch: 6 },
+        { wch: 14 },
+        { wch: 24 },
+        { wch: 24 },
+        { wch: 38 },
+        { wch: 24 },
+        { wch: 16 },
+        { wch: 15 },
+        { wch: 28 },
+      ];
+      global.XLSX.utils.book_append_sheet(wb, ws, 'Status Cetak');
+      var filename = 'UndanganKu-Status-Cetak-' + stamp + '.xlsx';
+      global.XLSX.writeFile(wb, filename);
+      return { filename: filename, count: rows.length, mode: 'xlsx' };
+    }
+
+    var csvHeader = 'No,Sesi,Instansi / Grup,Sub Bagian,Nama Tamu,Jabatan,Status Undangan,Status Cetak,Kota / Alamat\n';
+    var csvBody = rows
+      .map(function (r) {
+        return [
+          r['No'],
+          r['Sesi'],
+          r['Instansi / Grup'],
+          r['Sub Bagian'],
+          r['Nama Tamu'],
+          r['Jabatan'],
+          r['Status Undangan'],
+          r['Status Cetak'],
+          r['Kota / Alamat'],
+        ]
+          .map(function (v) {
+            return '"' + String(v || '').replace(/"/g, '""') + '"';
+          })
+          .join(',');
+      })
+      .join('\n');
+    var blob = new Blob(['\uFEFF' + csvHeader + csvBody], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    var csvName = 'UndanganKu-Status-Cetak-' + stamp + '.csv';
+    triggerDownload(blob, csvName);
+    return { filename: csvName, count: rows.length, mode: 'csv' };
+  }
+
   global.UndanganExport = {
     exportExcel: exportExcel,
     exportInvitedExcel: exportInvitedExcel,
+    exportPrintedStatusExcel: exportPrintedStatusExcel,
     exportDistributionExcel: exportDistributionExcel,
     exportJsonBackup: exportJsonBackup,
     downloadImportTemplate: downloadImportTemplate,
