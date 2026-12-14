@@ -89,6 +89,9 @@
         // Template editor
         align: 'left', // 'left' | 'center'
         nameSize: 'md', // 'xs' | 'sm' | 'md' | 'lg'
+        topSize: 7,
+        bottomSize: 7.5,
+        lineGap: 2, // px / pt spacing between lines
         topMode: 'DEFAULT', // 'NONE' | 'DEFAULT' | 'CUSTOM' | 'FIELD'
         topCustomText: 'Kepada Yth.',
         topField: 'jabatan', // 'jabatan' | 'subgroup' | 'group' | 'kota'
@@ -3166,6 +3169,9 @@
           var keys = [
             'align',
             'nameSize',
+            'topSize',
+            'bottomSize',
+            'lineGap',
             'topMode',
             'topCustomText',
             'topField',
@@ -3196,6 +3202,9 @@
           var payload = {
             align: cfg.align,
             nameSize: cfg.nameSize,
+            topSize: cfg.topSize,
+            bottomSize: cfg.bottomSize,
+            lineGap: cfg.lineGap,
             topMode: cfg.topMode,
             topCustomText: cfg.topCustomText,
             topField: cfg.topField,
@@ -3365,6 +3374,9 @@
         var cfg = this.label103Config;
         cfg.align = 'left';
         cfg.nameSize = 'md';
+        cfg.topSize = 7;
+        cfg.bottomSize = 7.5;
+        cfg.lineGap = 2;
         cfg.topMode = 'DEFAULT';
         cfg.topCustomText = 'Kepada Yth.';
         cfg.topField = 'jabatan';
