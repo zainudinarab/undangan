@@ -2694,7 +2694,7 @@
                   tabindex="0"
                   @click="onLabel103SlotClick(label103Config.previewPage, sIdx + 1)"
                   class="rounded-lg p-2 text-left flex flex-col justify-between transition overflow-hidden cursor-pointer select-none"
-                  style="min-height: 92px;"
+                  style="min-height: 98px;"
                   :class="[
                     gst ? 'bg-white shadow-xs' : 'bg-slate-200/60 text-slate-400',
                     label103Config.showBorder ? 'border border-dashed border-slate-400' : 'border border-slate-200',
@@ -2702,7 +2702,7 @@
                     label103Config.previewPage === 0 && label103Config.placementMode === 'AUTO' && label103Config.startSlot === (sIdx + 1) ? 'ring-2 ring-emerald-500' : ''
                   ]"
                 >
-                  <div class="flex items-center justify-between gap-1 w-full" style="margin-bottom: 4px;">
+                  <div class="flex items-center justify-between gap-1 w-full shrink-0" style="height: 16px;">
                     <span class="font-bold text-slate-400" style="font-size: 10px; line-height: 1;" x-text="'#' + (sIdx + 1)"></span>
                     <template x-if="gst">
                       <span class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 rounded px-1" style="line-height: 1.3;">
@@ -2726,28 +2726,39 @@
                   </div>
                   <template x-if="gst">
                     <div
-                      class="w-full my-auto flex flex-col"
-                      :style="'text-align: ' + (label103Config.align === 'center' ? 'center' : 'left') + '; gap: ' + (label103Config.lineGap || 0) + 'px;'"
+                      class="w-full flex-1 grid"
+                      style="grid-template-rows: 1fr auto 1fr;"
+                      :style="'text-align: ' + (label103Config.align === 'center' ? 'center' : 'left') + ';'"
                     >
                       <div
-                        x-show="label103TopText(gst)"
-                        class="text-slate-500 leading-tight truncate"
-                        :style="'font-size: ' + ((label103Config.topSize || 7) * 1.15) + 'px;'"
-                        x-text="label103TopText(gst)"
-                      ></div>
+                        class="flex flex-col justify-end min-w-0"
+                        :style="'padding-bottom: ' + (label103Config.lineGap || 0) + 'px;'"
+                      >
+                        <div
+                          x-show="label103TopText(gst)"
+                          class="text-slate-500 leading-tight truncate"
+                          :style="'font-size: ' + ((label103Config.topSize || 7) * 1.15) + 'px;'"
+                          x-text="label103TopText(gst)"
+                        ></div>
+                      </div>
                       <div
                         class="font-bold text-slate-900 leading-tight line-clamp-2"
                         :style="'font-size: ' + (guestLabel103FontPt(gst.id) * 1.15) + 'px;'"
                         x-text="gst.name"
                       ></div>
-                      <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'pbl-' + sIdx + '-' + lIdx">
-                        <div
-                          class="leading-tight truncate"
-                          :class="line.bold ? 'font-semibold text-slate-700' : 'text-slate-600'"
-                          :style="'font-size: ' + ((label103Config.bottomSize || 7.5) * 1.15) + 'px;'"
-                          x-text="line.text"
-                        ></div>
-                      </template>
+                      <div
+                        class="flex flex-col justify-start min-w-0"
+                        :style="'padding-top: ' + (label103Config.lineGap || 0) + 'px;'"
+                      >
+                        <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'pbl-' + sIdx + '-' + lIdx">
+                          <div
+                            class="leading-tight truncate"
+                            :class="line.bold ? 'font-semibold text-slate-700' : 'text-slate-600'"
+                            :style="'font-size: ' + ((label103Config.bottomSize || 7.5) * 1.15) + 'px;'"
+                            x-text="line.text"
+                          ></div>
+                        </template>
+                      </div>
                     </div>
                   </template>
                   <template x-if="!gst">
@@ -2755,6 +2766,7 @@
                       Kosong
                     </div>
                   </template>
+                  <div class="shrink-0" style="height: 8px;"></div>
                 </div>
               </template>
             </div>
@@ -4114,27 +4126,37 @@
             </template>
             <template x-if="gst && !gst._calibration">
               <div
-                style="display: flex; flex-direction: column; leading-tight: 1.15;"
-                :style="'text-align: ' + (label103Config.align === 'center' ? 'center' : 'left') + '; gap: ' + ((label103Config.lineGap || 0) * 0.25) + 'mm;'"
+                style="display: grid; grid-template-rows: 1fr auto 1fr; height: 100%; width: 100%;"
+                :style="'text-align: ' + (label103Config.align === 'center' ? 'center' : 'left') + ';'"
               >
                 <div
-                  x-show="label103TopText(gst)"
-                  style="color: #475569; line-height: 1.15;"
-                  :style="'font-size: ' + (label103Config.topSize || 7) + 'pt;'"
-                  x-text="label103TopText(gst)"
-                ></div>
+                  style="display: flex; flex-direction: column; justify-content: flex-end;"
+                  :style="'padding-bottom: ' + ((label103Config.lineGap || 0) * 0.35) + 'mm;'"
+                >
+                  <div
+                    x-show="label103TopText(gst)"
+                    style="color: #475569; line-height: 1.15;"
+                    :style="'font-size: ' + (label103Config.topSize || 7) + 'pt;'"
+                    x-text="label103TopText(gst)"
+                  ></div>
+                </div>
                 <div
                   style="font-weight: 700; color: #0f172a; line-height: 1.15;"
                   :style="'font-size: ' + guestLabel103FontPt(gst.id) + 'pt;'"
                   x-text="gst.name"
                 ></div>
-                <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'prbl-' + pIdx + '-' + sIdx + '-' + lIdx">
-                  <div
-                    style="line-height: 1.15;"
-                    :style="'font-size: ' + (label103Config.bottomSize || 7.5) + 'pt; color: #334155; font-weight: ' + (line.bold ? '600' : '400') + ';'"
-                    x-text="line.text"
-                  ></div>
-                </template>
+                <div
+                  style="display: flex; flex-direction: column; justify-content: flex-start;"
+                  :style="'padding-top: ' + ((label103Config.lineGap || 0) * 0.35) + 'mm;'"
+                >
+                  <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'prbl-' + pIdx + '-' + sIdx + '-' + lIdx">
+                    <div
+                      style="line-height: 1.15;"
+                      :style="'font-size: ' + (label103Config.bottomSize || 7.5) + 'pt; color: #334155; font-weight: ' + (line.bold ? '600' : '400') + ';'"
+                      x-text="line.text"
+                    ></div>
+                  </template>
+                </div>
               </div>
             </template>
           </div>
