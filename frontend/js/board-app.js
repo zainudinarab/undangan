@@ -67,7 +67,7 @@
       printingLabel103: false,
       label103ModalOpen: false,
       label103Config: {
-        source: 'INVITED_SESSION', // 'INVITED_SESSION' | 'SESSION_ALL' | 'GROUP' | 'KIRIM_POS'
+        source: 'INVITED_SESSION', // 'INVITED_SESSION' | 'INVITED_UNPRINTED' | 'ALL_UNPRINTED' | 'SESSION_ALL' | 'GROUP' | 'KIRIM_POS'
         group_id: '',
         search: '',
         selectedIds: [],
@@ -75,6 +75,8 @@
         startSlot: 1,
         manualSlots: [],
         previewPage: 0,
+        printMode: 'ALL', // 'ALL' | 'CURRENT_PAGE' | 'CALIBRATION'
+        customFontSizes: {}, // { [guestId]: number (pt) }
         showJabatan: true,
         showGroup: true,
         showAddress: false,
@@ -86,7 +88,7 @@
         autoMarkPrinted: true,
         // Template editor
         align: 'left', // 'left' | 'center'
-        nameSize: 'md', // 'sm' | 'md' | 'lg'
+        nameSize: 'md', // 'xs' | 'sm' | 'md' | 'lg'
         topMode: 'DEFAULT', // 'NONE' | 'DEFAULT' | 'CUSTOM' | 'FIELD'
         topCustomText: 'Kepada Yth.',
         topField: 'jabatan', // 'jabatan' | 'subgroup' | 'group' | 'kota'
@@ -3178,6 +3180,7 @@
             'paperAlign',
             'offsetX',
             'offsetY',
+            'customFontSizes',
           ];
           var cfg = this.label103Config;
           keys.forEach(function (k) {
@@ -3207,6 +3210,7 @@
             paperAlign: cfg.paperAlign,
             offsetX: cfg.offsetX,
             offsetY: cfg.offsetY,
+            customFontSizes: cfg.customFontSizes || {},
           };
           global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
         } catch (e) {}
@@ -3303,10 +3307,92 @@
         return lines;
       },
 
+      guestLabel103FontPt(guestId) {
+        var custom = this.label103Config.customFontSizes && this.label103Config.customFontSizes[guestId];
+        if (custom && Number(custom) > 0) return Number(custom);
+        var sz = this.label103Config.nameSize;
+        if (sz === 'xs') return 7.5;
+        if (sz === 'sm') return 8.5;
+        if (sz === 'lg') return 10.5;
+        return 9.5;
+      },
+
+      stepLabel103GuestFont(guestId, delta) {
+        if (!guestId) return;
+        var steps = [6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12];
+        var current = this.guestLabel103FontPt(guestId);
+        var bestIdx = 0;
+        var bestDiff = 999;
+        for (var i = 0; i < steps.length; i++) {
+          var diff = Math.abs(steps[i] - current);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = i;
+          }
+        }
+        var nextIdx = Math.max(0, Math.min(steps.length - 1, bestIdx + delta));
+        var nextMap = Object.assign({}, this.label103Config.customFontSizes || {});
+        nextMap[guestId] = steps[nextIdx];
+        this.label103Config.customFontSizes = nextMap;
+        this.saveLabel103Template();
+      },
+
+      autoShrinkLongNames() {
+        var list = this.label103Guests();
+        var nextMap = Object.assign({}, this.label103Config.customFontSizes || {});
+        var changed = 0;
+        list.forEach(function (g) {
+          var len = (g.name || '').length;
+          if (len >= 45) {
+            nextMap[g.id] = 7;
+            changed++;
+          } else if (len >= 34) {
+            nextMap[g.id] = 8;
+            changed++;
+          }
+        });
+        this.label103Config.customFontSizes = nextMap;
+        this.saveLabel103Template();
+        this.notify(
+          changed > 0
+            ? changed + ' nama panjang otomatis diperkecil fontnya.'
+            : 'Tidak ada nama yang melebihi 34 karakter.',
+          'success'
+        );
+      },
+
+      resetLabel103Template() {
+        var cfg = this.label103Config;
+        cfg.align = 'left';
+        cfg.nameSize = 'md';
+        cfg.topMode = 'DEFAULT';
+        cfg.topCustomText = 'Kepada Yth.';
+        cfg.topField = 'jabatan';
+        cfg.bottomMode = 'DATA';
+        cfg.bottomCustomText = 'di Tempat';
+        cfg.showJabatan = true;
+        cfg.showSubgroup = false;
+        cfg.showGroup = true;
+        cfg.showAddress = false;
+        cfg.showBorder = true;
+        cfg.paperSize = 'A4';
+        cfg.paperAlign = 'left';
+        cfg.offsetX = 0;
+        cfg.offsetY = 0;
+        cfg.customFontSizes = {};
+        this.saveLabel103Template();
+        this.notify('Template & posisi Label 103 dikembalikan ke default.', 'success');
+      },
+
       label103SourceGuests() {
         var cfg = this.label103Config || {};
         var src = cfg.source || 'INVITED_SESSION';
         var self = this;
+        if (src === 'ALL_UNPRINTED') {
+          return this.guests.filter(function (g) {
+            return Boolean(g.is_invited) && !g.is_printed;
+          });
+        }
         if (src === 'KIRIM_POS') {
           return this.distributionGuestsFor('KIRIM_POS');
         }
@@ -3477,13 +3563,34 @@
         return pages;
       },
 
-      printLabel103() {
-        var list = this.label103Guests();
-        if (!list || list.length === 0) {
+      label103PrintablePages() {
+        var mode = this.label103Config.printMode || 'ALL';
+        if (mode === 'CALIBRATION') {
+          var cal = [];
+          for (var i = 1; i <= 12; i++) {
+            cal.push({ _calibration: true, slotNum: i });
+          }
+          return [cal];
+        }
+        var pages = this.label103Pages();
+        if (mode === 'CURRENT_PAGE') {
+          var pIdx = this.label103Config.previewPage || 0;
+          return pages[pIdx] ? [pages[pIdx]] : [];
+        }
+        return pages;
+      },
+
+      printLabel103(mode) {
+        var printMode = mode || 'ALL';
+        this.label103Config.printMode = printMode;
+
+        var targetPages = this.label103PrintablePages();
+        if (printMode !== 'CALIBRATION' && (!targetPages || targetPages.length === 0)) {
           this.notify('Centang minimal 1 tamu yang ingin dicetak.', 'error');
           return;
         }
         if (
+          printMode !== 'CALIBRATION' &&
           this.label103Config.placementMode === 'MANUAL' &&
           this.label103Config.manualSlots.length === 0
         ) {
@@ -3502,16 +3609,22 @@
         } else {
           styleEl.textContent = '@media print { @page { size: 206mm 144mm; margin: 0; } }';
         }
-        var printedIds = list.map(function (g) {
-          return g.id;
-        });
-        var shouldMarkPrinted = Boolean(this.label103Config.autoMarkPrinted);
+        var printedIds = [];
+        if (printMode !== 'CALIBRATION') {
+          targetPages.forEach(function (pg) {
+            pg.forEach(function (g) {
+              if (g && g.id) printedIds.push(g.id);
+            });
+          });
+        }
+        var shouldMarkPrinted = printMode !== 'CALIBRATION' && Boolean(this.label103Config.autoMarkPrinted);
         this.printingLabel103 = true;
         this.$nextTick(function () {
           setTimeout(function () {
             global.print();
             setTimeout(async function () {
               self.printingLabel103 = false;
+              self.label103Config.printMode = 'ALL';
               if (styleEl) styleEl.textContent = '';
               if (shouldMarkPrinted && printedIds.length > 0 && typeof api.bulkUpdateGuestPrinted === 'function') {
                 try {
