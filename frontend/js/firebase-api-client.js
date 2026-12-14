@@ -1589,16 +1589,37 @@
 
       return await runChunkMutation(function (meta) {
         var cid = meta.guest_chunks && meta.guest_chunks[id];
-        if (!cid) throw new Error('Tamu tidak ditemukan.');
-        var cGroups = (meta.chunk_groups && meta.chunk_groups[cid]) || [];
-        var readCids = cGroups.length === 1 ? chunkIdsForGroup(meta, cGroups[0]) : [cid];
+        var readCids;
+        if (cid) {
+          var cGroups = (meta.chunk_groups && meta.chunk_groups[cid]) || [];
+          readCids = cGroups.length === 1 ? chunkIdsForGroup(meta, cGroups[0]).slice() : [cid];
+          if (readCids.indexOf(cid) === -1) readCids.push(cid);
+        } else {
+          readCids = (meta.chunk_ids || []).slice();
+        }
         return {
           chunkIds: readCids,
           apply: function (ctx) {
-            var list = ctx.chunksMap[cid] ? ctx.chunksMap[cid].guests : [];
+            var targetCid = cid;
+            var list = targetCid && ctx.chunksMap[targetCid] ? ctx.chunksMap[targetCid].guests : [];
             var idx = list.findIndex(function (g) {
               return g.id === id;
             });
+            if (idx === -1) {
+              Object.keys(ctx.chunksMap).some(function (anyCid) {
+                var anyList = ctx.chunksMap[anyCid] ? ctx.chunksMap[anyCid].guests : [];
+                var foundIdx = anyList.findIndex(function (g) {
+                  return g.id === id;
+                });
+                if (foundIdx !== -1) {
+                  targetCid = anyCid;
+                  list = anyList;
+                  idx = foundIdx;
+                  return true;
+                }
+                return false;
+              });
+            }
             if (idx === -1) throw new Error('Tamu tidak ditemukan.');
             var current = list[idx];
             var dup = null;
@@ -1634,7 +1655,7 @@
             });
             list[idx] = updated;
             var touched = {};
-            touched[cid] = true;
+            touched[targetCid] = true;
             return {
               touchedChunks: touched,
               result: updated,
