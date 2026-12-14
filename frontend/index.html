@@ -2503,8 +2503,8 @@
               </label>
             </div>
 
-            <!-- Pengaturan Font Global Atas/Bawah & Jarak Baris -->
-            <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100">
+            <!-- Pengaturan Font & Jarak Baris Atas/Bawah (Custom) -->
+            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-100">
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Font Atas</label>
                 <select
@@ -2518,6 +2518,18 @@
                   <option :value="9">9 pt</option>
                   <option :value="10">10 pt</option>
                 </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jarak Baris Atas (px)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="25"
+                  step="1"
+                  x-model.number="label103Config.topGap"
+                  @input="saveLabel103Template()"
+                  class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                />
               </div>
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Font Bawah</label>
@@ -2535,18 +2547,16 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jarak Baris</label>
-                <select
-                  x-model.number="label103Config.lineGap"
-                  @change="saveLabel103Template()"
-                  class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-[11px] bg-white outline-none"
-                >
-                  <option :value="0">Rapat (0)</option>
-                  <option :value="2">Normal (2)</option>
-                  <option :value="4">Sedang (4)</option>
-                  <option :value="6">Lega (6)</option>
-                  <option :value="8">Ekstra (8)</option>
-                </select>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jarak Baris Bawah (px)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="25"
+                  step="1"
+                  x-model.number="label103Config.bottomGap"
+                  @input="saveLabel103Template()"
+                  class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                />
               </div>
             </div>
 
@@ -2732,7 +2742,7 @@
                     >
                       <div
                         class="flex flex-col justify-end min-w-0"
-                        :style="'padding-bottom: ' + (label103Config.lineGap || 0) + 'px;'"
+                        :style="'padding-bottom: ' + (label103Config.topGap || 0) + 'px;'"
                       >
                         <div
                           x-show="label103TopText(gst)"
@@ -2748,7 +2758,7 @@
                       ></div>
                       <div
                         class="flex flex-col justify-start min-w-0"
-                        :style="'padding-top: ' + (label103Config.lineGap || 0) + 'px;'"
+                        :style="'padding-top: ' + (label103Config.bottomGap || 0) + 'px;'"
                       >
                         <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'pbl-' + sIdx + '-' + lIdx">
                           <div
@@ -4131,7 +4141,7 @@
               >
                 <div
                   style="display: flex; flex-direction: column; justify-content: flex-end;"
-                  :style="'padding-bottom: ' + ((label103Config.lineGap || 0) * 0.35) + 'mm;'"
+                  :style="'padding-bottom: ' + ((label103Config.topGap || 0) * 0.35) + 'mm;'"
                 >
                   <div
                     x-show="label103TopText(gst)"
@@ -4147,7 +4157,7 @@
                 ></div>
                 <div
                   style="display: flex; flex-direction: column; justify-content: flex-start;"
-                  :style="'padding-top: ' + ((label103Config.lineGap || 0) * 0.35) + 'mm;'"
+                  :style="'padding-top: ' + ((label103Config.bottomGap || 0) * 0.35) + 'mm;'"
                 >
                   <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'prbl-' + pIdx + '-' + sIdx + '-' + lIdx">
                     <div

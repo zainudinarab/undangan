@@ -91,7 +91,8 @@
         nameSize: 'md', // 'xs' | 'sm' | 'md' | 'lg'
         topSize: 7,
         bottomSize: 7.5,
-        lineGap: 2, // px / pt spacing between lines
+        topGap: 2,
+        bottomGap: 2,
         topMode: 'DEFAULT', // 'NONE' | 'DEFAULT' | 'CUSTOM' | 'FIELD'
         topCustomText: 'Kepada Yth.',
         topField: 'jabatan', // 'jabatan' | 'subgroup' | 'group' | 'kota'
@@ -3171,7 +3172,8 @@
             'nameSize',
             'topSize',
             'bottomSize',
-            'lineGap',
+            'topGap',
+            'bottomGap',
             'topMode',
             'topCustomText',
             'topField',
@@ -3204,7 +3206,8 @@
             nameSize: cfg.nameSize,
             topSize: cfg.topSize,
             bottomSize: cfg.bottomSize,
-            lineGap: cfg.lineGap,
+            topGap: cfg.topGap,
+            bottomGap: cfg.bottomGap,
             topMode: cfg.topMode,
             topCustomText: cfg.topCustomText,
             topField: cfg.topField,
@@ -3376,7 +3379,8 @@
         cfg.nameSize = 'md';
         cfg.topSize = 7;
         cfg.bottomSize = 7.5;
-        cfg.lineGap = 2;
+        cfg.topGap = 2;
+        cfg.bottomGap = 2;
         cfg.topMode = 'DEFAULT';
         cfg.topCustomText = 'Kepada Yth.';
         cfg.topField = 'jabatan';
