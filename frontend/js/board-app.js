@@ -3384,12 +3384,15 @@
         if (sz === 'xs') return 7.5;
         if (sz === 'sm') return 8.5;
         if (sz === 'lg') return 10.5;
+        if (sz === 'xl') return 11.5;
+        if (sz === '2xl') return 12.5;
+        if (sz === '3xl') return 14;
         return 9.5;
       },
 
       stepLabel103GuestFont(guestId, delta) {
         if (!guestId) return;
-        var steps = [6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12];
+        var steps = [6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12, 13, 14];
         var current = this.guestLabel103FontPt(guestId);
         var bestIdx = 0;
         var bestDiff = 999;
