@@ -2497,10 +2497,16 @@
                   <option value="lg">Nama Besar (10.5pt)</option>
                 </select>
               </div>
-              <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
-                <input type="checkbox" x-model="label103Config.showBorder" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
-                <span>Garis Potong</span>
-              </label>
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" x-model="label103Config.nameBold" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                  <span>Nama Bold</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" x-model="label103Config.showBorder" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                  <span>Garis Potong</span>
+                </label>
+              </div>
             </div>
 
             <!-- Pengaturan Font & Jarak Baris Atas/Bawah (Custom) -->
@@ -2752,8 +2758,8 @@
                         ></div>
                       </div>
                       <div
-                        class="font-bold text-slate-900 leading-tight line-clamp-2"
-                        :style="'font-size: ' + (guestLabel103FontPt(gst.id) * 1.15) + 'px;'"
+                        class="text-slate-900 leading-tight line-clamp-2"
+                        :style="'font-size: ' + (guestLabel103FontPt(gst.id) * 1.15) + 'px; font-weight: ' + (label103Config.nameBold ? '700' : '400') + ';'"
                         x-text="gst.name"
                       ></div>
                       <div
@@ -4151,8 +4157,7 @@
                   ></div>
                 </div>
                 <div
-                  style="font-weight: 700; color: #0f172a; line-height: 1.15;"
-                  :style="'font-size: ' + guestLabel103FontPt(gst.id) + 'pt;'"
+                  :style="'font-size: ' + guestLabel103FontPt(gst.id) + 'pt; font-weight: ' + (label103Config.nameBold ? '700' : '400') + '; color: #0f172a; line-height: 1.15;'"
                   x-text="gst.name"
                 ></div>
                 <div

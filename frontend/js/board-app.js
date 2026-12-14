@@ -89,6 +89,7 @@
         // Template editor
         align: 'left', // 'left' | 'center'
         nameSize: 'md', // 'xs' | 'sm' | 'md' | 'lg'
+        nameBold: true,
         topSize: 7,
         bottomSize: 7.5,
         topGap: 2,
@@ -3170,6 +3171,7 @@
           var keys = [
             'align',
             'nameSize',
+            'nameBold',
             'topSize',
             'bottomSize',
             'topGap',
@@ -3204,6 +3206,7 @@
           var payload = {
             align: cfg.align,
             nameSize: cfg.nameSize,
+            nameBold: cfg.nameBold,
             topSize: cfg.topSize,
             bottomSize: cfg.bottomSize,
             topGap: cfg.topGap,
@@ -3377,6 +3380,7 @@
         var cfg = this.label103Config;
         cfg.align = 'left';
         cfg.nameSize = 'md';
+        cfg.nameBold = true;
         cfg.topSize = 7;
         cfg.bottomSize = 7.5;
         cfg.topGap = 2;
