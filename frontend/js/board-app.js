@@ -405,14 +405,28 @@
       },
 
       async loadBoard() {
-        this.loadingBoard = true;
+        var hasWarmCache = false;
+        if (typeof api.getCachedBoard === 'function' && (!this.guests || this.guests.length === 0)) {
+          try {
+            var cached = api.getCachedBoard();
+            if (cached && Array.isArray(cached.guests) && cached.guests.length > 0) {
+              this.groups = Array.isArray(cached.groups) ? cached.groups : [];
+              this.guests = cached.guests;
+              this.trashCount = Number(cached.trash_count || 0);
+              hasWarmCache = true;
+            }
+          } catch (_) {}
+        }
+        this.loadingBoard = !hasWarmCache;
         try {
           var board = await api.getBoard();
           this.groups = Array.isArray(board.groups) ? board.groups : [];
           this.guests = Array.isArray(board.guests) ? board.guests : [];
           this.trashCount = Number(board.trash_count || 0);
         } catch (err) {
-          this.notify(err.message || 'Gagal memuat data undangan.', 'error');
+          if (!hasWarmCache) {
+            this.notify(err.message || 'Gagal memuat data undangan.', 'error');
+          }
         } finally {
           this.loadingBoard = false;
         }
@@ -1800,8 +1814,11 @@
       },
 
       async toggleDeliverySent(guest) {
-        var nextStatus =
-          guest.delivery_status === 'TERKIRIM' ? 'BELUM_DIKIRIM' : 'TERKIRIM';
+        if (!guest || guest._togglingDelivery) return;
+        var prevStatus = guest.delivery_status || 'BELUM_DIKIRIM';
+        var nextStatus = prevStatus === 'TERKIRIM' ? 'BELUM_DIKIRIM' : 'TERKIRIM';
+        guest._togglingDelivery = true;
+        guest.delivery_status = nextStatus;
         try {
           var updated = await api.updateGuestDelivery(guest.id, {
             delivery_method: guest.delivery_method || 'BELUM_DIATUR',
@@ -1811,17 +1828,14 @@
             delivery_note: guest.delivery_note || '',
             delivery_status: nextStatus,
           });
-          this.guests = this.guests.map(function (g) {
-            return g.id === updated.id ? updated : g;
-          });
-          this.notify(
-            updated.delivery_status === 'TERKIRIM'
-              ? '"' + updated.name + '" ditandai Terkirim.'
-              : 'Status kirim "' + updated.name + '" dikembalikan ke Belum Dikirim.',
-            'success'
-          );
+          guest.delivery_status = updated.delivery_status;
+          guest.updated_at = updated.updated_at;
+          guest.updated_by = updated.updated_by;
         } catch (err) {
+          guest.delivery_status = prevStatus;
           this.notify(err.message || 'Gagal memperbarui status kirim.', 'error');
+        } finally {
+          guest._togglingDelivery = false;
         }
       },
 

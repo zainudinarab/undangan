@@ -1210,6 +1210,16 @@
         user: u,
       };
     },
+    getCachedBoard: function () {
+      var cached = readBoardCache();
+      if (!cached || !Array.isArray(cached.chunk_ids) || !cached.chunks) return null;
+      return {
+        sessions: cfg.SESSIONS,
+        groups: cached.groups || [],
+        guests: flattenChunksGuests(cached, cached.chunks),
+        trash_count: Number(cached.trash_count || 0),
+      };
+    },
     getBoard: async function () {
       var metaSnap = await db.collection(BOARD_CHUNKS_COLLECTION).doc(META_DOC_ID).get();
       if (!metaSnap.exists) {
