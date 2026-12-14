@@ -3152,7 +3152,7 @@
         }
         this.label103Config.search = '';
         this.resetLabel103Selection(true);
-        this.label103ModalOpen = true;
+        this.activeView = 'label103';
       },
 
       loadLabel103Template() {
@@ -3506,7 +3506,6 @@
           return g.id;
         });
         var shouldMarkPrinted = Boolean(this.label103Config.autoMarkPrinted);
-        this.label103ModalOpen = false;
         this.printingLabel103 = true;
         this.$nextTick(function () {
           setTimeout(function () {
