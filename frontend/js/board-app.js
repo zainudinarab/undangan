@@ -1826,20 +1826,19 @@
       },
 
       async toggleGuestInvited(guest) {
-        var nextInvited = !guest.is_invited;
+        if (!guest || guest._inviting) return;
+        var prevInvited = Boolean(guest.is_invited);
+        var nextInvited = !prevInvited;
+        guest._inviting = true;
+        guest.is_invited = nextInvited;
         try {
           var updated = await api.updateGuestInvite(guest.id, nextInvited);
-          this.guests = this.guests.map(function (g) {
-            return g.id === updated.id ? updated : g;
-          });
-          this.notify(
-            updated.is_invited
-              ? '"' + updated.name + '" masuk daftar Diundang.'
-              : '"' + updated.name + '" dikeluarkan dari daftar Diundang.',
-            'success'
-          );
+          guest.is_invited = Boolean(updated.is_invited);
         } catch (err) {
+          guest.is_invited = prevInvited;
           this.notify(err.message || 'Gagal memperbarui status undangan.', 'error');
+        } finally {
+          guest._inviting = false;
         }
       },
 
