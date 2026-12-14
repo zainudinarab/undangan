@@ -1833,6 +1833,48 @@
         };
       });
     },
+    renameSubgroup: async function (groupId, oldSubgroup, newSubgroup) {
+      var gId = String(groupId || '').trim();
+      var oldSub = normalizeText(oldSubgroup || '');
+      var newSub = normalizeText(newSubgroup || '');
+      if (!gId || !oldSub || !newSub) {
+        throw new Error('Group ID, nama sub-bagian lama, dan nama baru wajib diisi.');
+      }
+      return await runChunkMutation(function (meta) {
+        var targetCids = chunkIdsForGroup(meta, gId);
+        if (targetCids.length === 0) {
+          return {
+            chunkIds: [],
+            apply: function () {
+              return { touchedChunks: {}, result: { updated_count: 0 } };
+            },
+          };
+        }
+        return {
+          chunkIds: targetCids,
+          apply: function (ctx) {
+            var touched = {};
+            var updatedCount = 0;
+            targetCids.forEach(function (cid) {
+              var list = ctx.chunksMap[cid].guests;
+              var changed = false;
+              for (var i = 0; i < list.length; i++) {
+                if (list[i].group_id === gId && normalizeText(list[i].subgroup || '') === oldSub) {
+                  list[i] = Object.assign({}, list[i], { subgroup: newSub });
+                  updatedCount += 1;
+                  changed = true;
+                }
+              }
+              if (changed) touched[cid] = true;
+            });
+            return {
+              touchedChunks: touched,
+              result: { updated_count: updatedCount, group_id: gId, old_subgroup: oldSub, new_subgroup: newSub },
+            };
+          },
+        };
+      });
+    },
     updateGuestDelivery: async function (id, payload) {
       var actor = await getCurrentActorInfo();
       return await runChunkMutation(function (meta) {

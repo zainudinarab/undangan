@@ -113,6 +113,14 @@
       printedBulkUpdating: false,
       receiptOfficeId: '',
       bulkDeliveryModalOpen: false,
+      renameSubgroupModalOpen: false,
+      renameSubgroupSaving: false,
+      renameSubgroupForm: {
+        group_id: '',
+        group_name: '',
+        old_subgroup: '',
+        new_subgroup: '',
+      },
       bulkForm: {
         group_id: '',
         subgroup: '',
@@ -3127,6 +3135,55 @@
           this.notify('Berhasil mengunduh ' + res.filename + ' (' + res.count + ' baris).', 'success');
         } catch (err) {
           this.notify(err.message || 'Gagal mengekspor Excel Status Cetak.', 'error');
+        }
+      },
+
+      openRenameSubgroupModal(grp, subName) {
+        if (!grp || !subName) return;
+        this.renameSubgroupForm = {
+          group_id: grp.id,
+          group_name: grp.name,
+          old_subgroup: subName,
+          new_subgroup: subName,
+        };
+        this.renameSubgroupModalOpen = true;
+      },
+
+      async submitRenameSubgroup() {
+        if (this.renameSubgroupSaving) return;
+        var f = this.renameSubgroupForm;
+        var nextName = (f.new_subgroup || '').trim();
+        if (!nextName) {
+          this.notify('Nama sub-bagian baru tidak boleh kosong.', 'error');
+          return;
+        }
+        if (nextName === f.old_subgroup) {
+          this.renameSubgroupModalOpen = false;
+          return;
+        }
+        this.renameSubgroupSaving = true;
+        try {
+          var res = await api.renameSubgroup(f.group_id, f.old_subgroup, nextName);
+          this.guests = this.guests.map(function (g) {
+            if (g.group_id === f.group_id && (g.subgroup || '').trim() === f.old_subgroup) {
+              return Object.assign({}, g, { subgroup: nextName });
+            }
+            return g;
+          });
+          var oldKey = this.subgroupKey(f.group_id, f.old_subgroup);
+          if (this.expandedSubgroups[oldKey]) {
+            delete this.expandedSubgroups[oldKey];
+            this.expandedSubgroups[this.subgroupKey(f.group_id, nextName)] = true;
+          }
+          this.renameSubgroupModalOpen = false;
+          this.notify(
+            'Sub-bagian diubah menjadi "' + nextName + '" (' + (res && res.updated_count ? res.updated_count : 0) + ' tamu).',
+            'success'
+          );
+        } catch (err) {
+          this.notify(err.message || 'Gagal mengubah nama sub-bagian.', 'error');
+        } finally {
+          this.renameSubgroupSaving = false;
         }
       },
 

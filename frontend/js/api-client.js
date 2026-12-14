@@ -181,6 +181,16 @@
         body: { guest_ids: guestIds, is_printed: Boolean(isPrinted) },
       });
     },
+    renameSubgroup: function (groupId, oldSubgroup, newSubgroup) {
+      return request('/guests/rename-subgroup', {
+        method: 'POST',
+        body: {
+          group_id: groupId,
+          old_subgroup: oldSubgroup,
+          new_subgroup: newSubgroup,
+        },
+      });
+    },
     updateGuestDelivery: function (id, payload) {
       return request('/guests/' + encodeURIComponent(id) + '/delivery', {
         method: 'PATCH',

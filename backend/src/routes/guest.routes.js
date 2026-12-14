@@ -1236,6 +1236,43 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
   }
 });
 
+// POST /api/guests/rename-subgroup (Ubah nama sub-bagian secara massal dalam 1 grup — Admin & Panitia)
+router.post('/guests/rename-subgroup', authMiddleware.requireOperator, async function (req, res, next) {
+  try {
+    var body = req.body || {};
+    var groupId = String(body.group_id || '').trim();
+    var oldSub = normalizeText(body.old_subgroup || '');
+    var newSub = normalizeText(body.new_subgroup || '');
+    if (!groupId || !oldSub || !newSub) {
+      return res.status(400).json({
+        success: false,
+        message: 'Group ID, nama sub-bagian lama, dan nama baru wajib diisi.',
+      });
+    }
+
+    var guests = await db.getCollection('guests');
+    var updatedCount = 0;
+    var nextGuests = guests.map(function (g) {
+      if (g.group_id === groupId && normalizeText(g.subgroup || '') === oldSub) {
+        updatedCount += 1;
+        return Object.assign({}, g, { subgroup: newSub });
+      }
+      return g;
+    });
+
+    if (updatedCount > 0) {
+      await db.setCollection('guests', nextGuests);
+    }
+
+    return res.json({
+      success: true,
+      data: { updated_count: updatedCount, group_id: groupId, old_subgroup: oldSub, new_subgroup: newSub },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // POST /api/guests/bulk-import (Import daftar tamu dari Excel/CSV — Admin & Panitia)
 router.post('/guests/bulk-import', authMiddleware.requireOperator, async function (req, res, next) {
   try {
