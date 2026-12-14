@@ -2460,8 +2460,12 @@
                   <span>Instansi/Grup</span>
                 </label>
                 <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" x-model="label103Config.showKota" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
+                  <span>Kota (Di ...)</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
                   <input type="checkbox" x-model="label103Config.showAddress" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
-                  <span>Alamat/Kota</span>
+                  <span>Alamat Lengkap</span>
                 </label>
               </div>
 
@@ -2619,6 +2623,61 @@
                   <span class="text-[10px] text-slate-400">mm</span>
                 </div>
               </div>
+              <details class="pt-1">
+                <summary class="text-[11px] font-semibold text-slate-600 cursor-pointer select-none hover:text-slate-900">
+                  ⚙️ Ukuran Kotak &amp; Jarak Stiker (mm)
+                </summary>
+                <div class="grid grid-cols-2 gap-1.5 pt-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-500 mb-0.5">Lebar Kotak (mm)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="40"
+                      max="90"
+                      x-model.number="label103Config.cellWidth"
+                      @input="saveLabel103Template()"
+                      class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 mb-0.5">Tinggi Kotak (mm)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="15"
+                      max="60"
+                      x-model.number="label103Config.cellHeight"
+                      @input="saveLabel103Template()"
+                      class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 mb-0.5">Jarak Kolom (mm)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="15"
+                      x-model.number="label103Config.colGap"
+                      @input="saveLabel103Template()"
+                      class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 mb-0.5">Jarak Baris Stiker (mm)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="15"
+                      x-model.number="label103Config.rowGap"
+                      @input="saveLabel103Template()"
+                      class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                    />
+                  </div>
+                </div>
+              </details>
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
@@ -4132,7 +4191,7 @@
         <template x-for="(gst, sIdx) in pageSlots" :key="'l103-s-' + pIdx + '-' + sIdx">
           <div
             class="label103-cell"
-            :style="(gst && (gst._calibration || label103Config.showBorder)) ? 'border: 0.3mm dashed #94a3b8;' : ''"
+            :style="label103CellStyle(gst)"
           >
             <template x-if="gst && gst._calibration">
               <div style="text-align: center; color: #475569; font-size: 8pt; line-height: 1.3;">

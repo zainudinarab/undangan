@@ -79,12 +79,17 @@
         customFontSizes: {}, // { [guestId]: number (pt) }
         showJabatan: true,
         showGroup: true,
+        showKota: false,
         showAddress: false,
         showBorder: true,
         paperSize: 'A4', // 'A4' (210x297mm) | '103' (206x144mm)
         paperAlign: 'left', // 'left' | 'center' | 'right'
         offsetX: 0,
         offsetY: 0,
+        cellWidth: 64,
+        cellHeight: 32,
+        colGap: 3,
+        rowGap: 2.5,
         autoMarkPrinted: true,
         // Template editor
         align: 'left', // 'left' | 'center'
@@ -3184,12 +3189,17 @@
             'showJabatan',
             'showSubgroup',
             'showGroup',
+            'showKota',
             'showAddress',
             'showBorder',
             'paperSize',
             'paperAlign',
             'offsetX',
             'offsetY',
+            'cellWidth',
+            'cellHeight',
+            'colGap',
+            'rowGap',
             'customFontSizes',
           ];
           var cfg = this.label103Config;
@@ -3219,12 +3229,17 @@
             showJabatan: cfg.showJabatan,
             showSubgroup: cfg.showSubgroup,
             showGroup: cfg.showGroup,
+            showKota: cfg.showKota,
             showAddress: cfg.showAddress,
             showBorder: cfg.showBorder,
             paperSize: cfg.paperSize,
             paperAlign: cfg.paperAlign,
             offsetX: cfg.offsetX,
             offsetY: cfg.offsetY,
+            cellWidth: cfg.cellWidth,
+            cellHeight: cfg.cellHeight,
+            colGap: cfg.colGap,
+            rowGap: cfg.rowGap,
             customFontSizes: cfg.customFontSizes || {},
           };
           global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
@@ -3259,6 +3274,10 @@
         var cfg = this.label103Config;
         var ox = parseFloat(cfg.offsetX) || 0;
         var oy = parseFloat(cfg.offsetY) || 0;
+        var cw = parseFloat(cfg.cellWidth) || 64;
+        var ch = parseFloat(cfg.cellHeight) || 32;
+        var cg = cfg.colGap !== undefined && cfg.colGap !== '' ? parseFloat(cfg.colGap) : 3;
+        var rg = cfg.rowGap !== undefined && cfg.rowGap !== '' ? parseFloat(cfg.rowGap) : 2.5;
         var padTop = 4 + oy;
         var padLeft = 4 + ox;
         var alignStyle = 'margin-left: 0; margin-right: auto;';
@@ -3268,7 +3287,15 @@
           alignStyle = 'margin-left: auto; margin-right: 0;';
         }
         return (
-          'padding-top: ' +
+          'grid-template-columns: repeat(3, ' +
+          cw +
+          'mm); grid-template-rows: repeat(4, ' +
+          ch +
+          'mm); column-gap: ' +
+          cg +
+          'mm; row-gap: ' +
+          rg +
+          'mm; padding-top: ' +
           padTop +
           'mm; padding-left: ' +
           padLeft +
@@ -3277,12 +3304,32 @@
         );
       },
 
+      label103CellStyle(gst) {
+        var cfg = this.label103Config;
+        var cw = parseFloat(cfg.cellWidth) || 64;
+        var ch = parseFloat(cfg.cellHeight) || 32;
+        var border =
+          gst && (gst._calibration || cfg.showBorder) ? ' border: 0.3mm dashed #94a3b8;' : '';
+        return 'width: ' + cw + 'mm; height: ' + ch + 'mm;' + border;
+      },
+
+      plainGroupNameForGuest(guest) {
+        if (!guest) return '';
+        var grp = this.groups.find(function (g) {
+          return g.id === guest.group_id;
+        });
+        return grp ? grp.name : '';
+      },
+
       label103FieldValue(gst, fieldKey) {
         if (!gst) return '';
         if (fieldKey === 'jabatan') return gst.jabatan || '';
         if (fieldKey === 'subgroup') return gst.subgroup || '';
-        if (fieldKey === 'group') return this.groupNameForGuest(gst) || '';
-        if (fieldKey === 'kota') return gst.delivery_address || gst.kota || '';
+        if (fieldKey === 'group') return this.plainGroupNameForGuest(gst) || '';
+        if (fieldKey === 'kota') {
+          var k = String(gst.kota || '').trim();
+          return k ? (/^di\s+/i.test(k) ? k : 'Di ' + k) : '';
+        }
         return '';
       },
 
@@ -3300,6 +3347,7 @@
         var cfg = this.label103Config;
         if (cfg.bottomMode === 'NONE') return [];
         var lines = [];
+        var hasKotaLine = false;
         if (cfg.bottomMode === 'DATA' || cfg.bottomMode === 'BOTH') {
           if (cfg.showJabatan && (gst.jabatan || gst.subgroup)) {
             lines.push({ text: gst.jabatan || gst.subgroup, bold: false });
@@ -3308,14 +3356,21 @@
             lines.push({ text: gst.subgroup, bold: false });
           }
           if (cfg.showGroup) {
-            var grpName = this.groupNameForGuest(gst);
+            var grpName = this.plainGroupNameForGuest(gst);
             if (grpName) lines.push({ text: grpName, bold: true });
           }
-          if (cfg.showAddress && (gst.delivery_address || gst.kota)) {
-            lines.push({ text: gst.delivery_address || gst.kota, bold: false });
+          if (cfg.showKota && gst.kota) {
+            var k = String(gst.kota).trim();
+            if (k) {
+              lines.push({ text: /^di\s+/i.test(k) ? k : 'Di ' + k, bold: false });
+              hasKotaLine = true;
+            }
+          }
+          if (cfg.showAddress && gst.delivery_address) {
+            lines.push({ text: gst.delivery_address, bold: false });
           }
         }
-        if (cfg.bottomMode === 'CUSTOM' || cfg.bottomMode === 'BOTH') {
+        if (cfg.bottomMode === 'CUSTOM' || (cfg.bottomMode === 'BOTH' && !(cfg.showKota && hasKotaLine))) {
           var custom = (cfg.bottomCustomText || '').trim();
           if (custom) lines.push({ text: custom, bold: false });
         }
@@ -3393,12 +3448,17 @@
         cfg.showJabatan = true;
         cfg.showSubgroup = false;
         cfg.showGroup = true;
+        cfg.showKota = false;
         cfg.showAddress = false;
         cfg.showBorder = true;
         cfg.paperSize = 'A4';
         cfg.paperAlign = 'left';
         cfg.offsetX = 0;
         cfg.offsetY = 0;
+        cfg.cellWidth = 64;
+        cfg.cellHeight = 32;
+        cfg.colGap = 3;
+        cfg.rowGap = 2.5;
         cfg.customFontSizes = {};
         this.saveLabel103Template();
         this.notify('Template & posisi Label 103 dikembalikan ke default.', 'success');
@@ -3627,7 +3687,14 @@
         if (this.label103Config.paperSize === 'A4') {
           styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 0; } }';
         } else {
-          styleEl.textContent = '@media print { @page { size: 206mm 144mm; margin: 0; } }';
+          var cfg = this.label103Config;
+          var cw = parseFloat(cfg.cellWidth) || 64;
+          var ch = parseFloat(cfg.cellHeight) || 32;
+          var cg = cfg.colGap !== undefined && cfg.colGap !== '' ? parseFloat(cfg.colGap) : 3;
+          var rg = cfg.rowGap !== undefined && cfg.rowGap !== '' ? parseFloat(cfg.rowGap) : 2.5;
+          var pageW = Math.round((3 * cw + 2 * cg + 8) * 10) / 10;
+          var pageH = Math.round((4 * ch + 3 * rg + 8) * 10) / 10;
+          styleEl.textContent = '@media print { @page { size: ' + pageW + 'mm ' + pageH + 'mm; margin: 0; } }';
         }
         var printedIds = [];
         if (printMode !== 'CALIBRATION') {
