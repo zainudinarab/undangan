@@ -866,10 +866,6 @@
                             <div class="min-w-0 flex-1">
                               <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-sm text-slate-800 font-medium leading-snug" x-text="gst.name"></span>
-                                <span
-                                  x-show="gst.is_printed"
-                                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200"
-                                >🖨️ Tercetak</span>
                               </div>
                               <div x-show="gst.jabatan || gst.kota" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 leading-snug mt-0.5">
                                 <span x-show="gst.jabatan" x-text="gst.jabatan"></span>
@@ -907,8 +903,14 @@
                               class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer"
                             >📮 Pos</span>
 
+                            <span
+                              x-show="gst.is_printed"
+                              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-100 text-blue-800 border border-blue-200 shrink-0"
+                              title="Undangan sudah tercetak (ubah di menu Status Cetak jika perlu)"
+                            >🖨️ Tercetak</span>
                             <button
                               type="button"
+                              x-show="!gst.is_printed"
                               @click.stop="toggleGuestInvited(gst)"
                               class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer shrink-0"
                               :class="gst.is_invited
