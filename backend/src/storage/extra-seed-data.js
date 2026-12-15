@@ -435,7 +435,7 @@ function buildExtraGuests() {
   kelRows.forEach(function (item, idx) {
     var num = String(idx + 1).padStart(2, '0');
     var g = makeGuest('kel_' + num, item[1], 'grp_keluarga', item[0], '', kelNote);
-    if (item[2]) g.kota = item[2];
+    g.kota = item[2] || 'Bangil Pasuruan';
     guests.push(g);
   });
 
