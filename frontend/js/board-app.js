@@ -93,6 +93,8 @@
         cellHeight: 32,
         colGap: 3,
         rowGap: 2.5,
+        topMargin: 4,
+        leftMargin: 4,
         autoMarkPrinted: true,
         // Template editor
         align: 'left', // 'left' | 'center'
@@ -3297,6 +3299,8 @@
             'cellHeight',
             'colGap',
             'rowGap',
+            'topMargin',
+            'leftMargin',
             'customFontSizes',
           ];
           var cfg = this.label103Config;
@@ -3337,6 +3341,8 @@
             cellHeight: cfg.cellHeight,
             colGap: cfg.colGap,
             rowGap: cfg.rowGap,
+            topMargin: cfg.topMargin,
+            leftMargin: cfg.leftMargin,
             customFontSizes: cfg.customFontSizes || {},
           };
           global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
@@ -3375,8 +3381,10 @@
         var ch = parseFloat(cfg.cellHeight) || 32;
         var cg = cfg.colGap !== undefined && cfg.colGap !== '' ? parseFloat(cfg.colGap) : 3;
         var rg = cfg.rowGap !== undefined && cfg.rowGap !== '' ? parseFloat(cfg.rowGap) : 2.5;
-        var padTop = 4 + oy;
-        var padLeft = 4 + ox;
+        var tm = cfg.topMargin !== undefined && cfg.topMargin !== '' ? parseFloat(cfg.topMargin) : 4;
+        var lm = cfg.leftMargin !== undefined && cfg.leftMargin !== '' ? parseFloat(cfg.leftMargin) : 4;
+        var padTop = Math.max(0, tm + oy);
+        var padLeft = Math.max(0, lm + ox);
         var alignStyle = 'margin-left: 0; margin-right: auto;';
         if (cfg.paperAlign === 'center') {
           alignStyle = 'margin-left: auto; margin-right: auto;';
@@ -3559,6 +3567,8 @@
         cfg.cellHeight = 32;
         cfg.colGap = 3;
         cfg.rowGap = 2.5;
+        cfg.topMargin = 4;
+        cfg.leftMargin = 4;
         cfg.customFontSizes = {};
         this.saveLabel103Template();
         this.notify('Template & posisi Label 103 dikembalikan ke default.', 'success');

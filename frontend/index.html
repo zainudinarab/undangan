@@ -2748,6 +2748,30 @@
                       class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
                     />
                   </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 mb-0.5">Margin Tepi Atas / Top (mm)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="30"
+                      x-model.number="label103Config.topMargin"
+                      @input="saveLabel103Template()"
+                      class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 mb-0.5">Margin Tepi Kiri (mm)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="30"
+                      x-model.number="label103Config.leftMargin"
+                      @input="saveLabel103Template()"
+                      class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                    />
+                  </div>
                 </div>
               </details>
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
