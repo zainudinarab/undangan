@@ -389,14 +389,6 @@
           </button>
 
           <button
-            @click="printCurrentTab()"
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-700 font-medium transition cursor-pointer"
-          >
-            <span>🖨️</span>
-            <span>Cetak Halaman Ini</span>
-          </button>
-
-          <button
             @click="openLabel103Modal()"
             class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
             :class="activeView === 'label103' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold' : 'hover:bg-emerald-50 text-emerald-800'"
