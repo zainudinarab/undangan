@@ -3375,16 +3375,14 @@
 
       label103SheetStyle() {
         var cfg = this.label103Config;
-        var ox = parseFloat(cfg.offsetX) || 0;
-        var oy = parseFloat(cfg.offsetY) || 0;
         var cw = parseFloat(cfg.cellWidth) || 64;
         var ch = parseFloat(cfg.cellHeight) || 32;
         var cg = cfg.colGap !== undefined && cfg.colGap !== '' ? parseFloat(cfg.colGap) : 3;
         var rg = cfg.rowGap !== undefined && cfg.rowGap !== '' ? parseFloat(cfg.rowGap) : 2.5;
         var tm = cfg.topMargin !== undefined && cfg.topMargin !== '' ? parseFloat(cfg.topMargin) : 4;
         var lm = cfg.leftMargin !== undefined && cfg.leftMargin !== '' ? parseFloat(cfg.leftMargin) : 4;
-        var padTop = Math.max(0, tm + oy);
-        var padLeft = Math.max(0, lm + ox);
+        var padTop = Math.max(0, tm);
+        var padLeft = Math.max(0, lm);
         var alignStyle = 'margin-left: 0; margin-right: auto;';
         if (cfg.paperAlign === 'center') {
           alignStyle = 'margin-left: auto; margin-right: auto;';
