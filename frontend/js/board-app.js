@@ -468,6 +468,10 @@
           this.groups = Array.isArray(board.groups) ? board.groups : [];
           this.guests = Array.isArray(board.guests) ? board.guests : [];
           this.trashCount = Number(board.trash_count || 0);
+          if (this.isFirebaseMode && !this.isPimpinan && this.idiPendingSyncCount() > 0 && !this._autoSyncedSeed) {
+            this._autoSyncedSeed = true;
+            this.syncPendingIdiData();
+          }
         } catch (err) {
           if (!hasWarmCache) {
             this.notify(err.message || 'Gagal memuat data undangan.', 'error');
