@@ -23,6 +23,13 @@ function buildExtraGroups() {
       office_address: '',
       office_pic: '',
     },
+    {
+      id: 'grp_yayasan_demak',
+      name: "YAYASAN HASYIM ASY'ARI DEMAK",
+      session: 'sabtu_pagi',
+      office_address: '',
+      office_pic: '',
+    },
   ];
 }
 
@@ -367,6 +374,31 @@ function buildExtraGuests() {
   sitiHajarRows.forEach(function (item, idx) {
     var num = String(idx + 1).padStart(2, '0');
     guests.push(makeGuest('sh_' + num, item[2], 'grp_siti_hajar', item[0], item[1], shNote));
+  });
+
+  // 7. YAYASAN HASYIM ASY'ARI DEMAK & RSI NU DEMAK (14)
+  var demakNote = "Data Yayasan Hasyim Asy'ari Demak & RSI NU Demak";
+  var demakRows = [
+    ["YAYASAN HASYIM ASY'ARI DEMAK", "KH. M. Zainal Arifin Ma’shum"],
+    ["YAYASAN HASYIM ASY'ARI DEMAK", "KH. M. Alawy Mas’udi"],
+    ["YAYASAN HASYIM ASY'ARI DEMAK", 'Drs. H. Saronji Dahlan, M.H.'],
+    ["YAYASAN HASYIM ASY'ARI DEMAK", 'KH. Muhamad Aminuddin'],
+    ["YAYASAN HASYIM ASY'ARI DEMAK", "Drs. H. Sa’dullah, M.Ag."],
+    ["YAYASAN HASYIM ASY'ARI DEMAK", 'H. Nur Arifin, S.T.'],
+    ["YAYASAN HASYIM ASY'ARI DEMAK", 'Dra. Hj. Safira Machrusah, M.A.A.S.'],
+    ["YAYASAN HASYIM ASY'ARI DEMAK", 'Dr. KH. Fahmy Akbar Idries, S.E., M.M.'],
+    ['RSI NU DEMAK', 'dr. H. Abdul Aziz, M.H.Kes., M.K.M. (ARS)'],
+    ['RSI NU DEMAK', 'dr. Hj. Anik Martani'],
+    ['RSI NU DEMAK', 'Maryanto, S.Kep., Ners.'],
+    ['RSI NU DEMAK', "H. apt. Akhmad Safi'i, M.A.R.S."],
+    ['RSI NU DEMAK', "Sa’adati, S.E."],
+    ['RSI NU DEMAK', 'Maksumatul Faidloh, S.E.'],
+  ];
+  demakRows.forEach(function (item, idx) {
+    var num = String(idx + 1).padStart(2, '0');
+    var g = makeGuest('ydemak_' + num, item[1], 'grp_yayasan_demak', item[0], '', demakNote);
+    g.kota = 'Demak';
+    guests.push(g);
   });
 
   return guests;

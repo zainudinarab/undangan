@@ -48,5 +48,12 @@
     "session": "sabtu_pagi",
     "office_address": "",
     "office_pic": ""
+  },
+  {
+    "id": "grp_yayasan_demak",
+    "name": "YAYASAN HASYIM ASY'ARI DEMAK",
+    "session": "sabtu_pagi",
+    "office_address": "",
+    "office_pic": ""
   }
 ]
