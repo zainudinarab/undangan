@@ -2262,10 +2262,16 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer mr-1">
+              <label x-show="label103Config.source !== 'PRINT_BATCH'" class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer mr-1">
                 <input type="checkbox" x-model="label103Config.autoMarkPrinted" class="rounded border-slate-300 text-blue-600" />
                 <span>Otomatis tandai <strong>Tercetak</strong></span>
               </label>
+              <span
+                x-show="label103Config.source === 'PRINT_BATCH'"
+                class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold"
+              >
+                🔁 Cetak Ulang (Kloter tetap)
+              </span>
               <button
                 type="button"
                 @click="printLabel103('CALIBRATION')"

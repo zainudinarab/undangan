@@ -3839,7 +3839,9 @@
             });
           });
         }
-        var shouldMarkPrinted = printMode !== 'CALIBRATION' && Boolean(this.label103Config.autoMarkPrinted);
+        var isReprintBatch = this.label103Config.source === 'PRINT_BATCH';
+        var shouldMarkPrinted =
+          printMode !== 'CALIBRATION' && !isReprintBatch && Boolean(this.label103Config.autoMarkPrinted);
         this.printingLabel103 = true;
         this.$nextTick(function () {
           setTimeout(function () {
