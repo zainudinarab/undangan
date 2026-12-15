@@ -2296,24 +2296,49 @@
             >
               <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
               <option value="INVITED_UNPRINTED" x-text="'Tamu Diundang (Belum Cetak) — Sesi ' + sessionLabel(activeSession)"></option>
+              <option value="ALL_INVITED">Semua Sesi — Tamu Diundang</option>
               <option value="ALL_UNPRINTED">Semua Sesi — Diundang (Belum Cetak)</option>
               <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
-              <option value="GROUP">Pilih 1 Instansi / Kelompok</option>
+              <option value="GROUP">Pilih Instansi &amp; Sub-Instansi</option>
               <option value="KIRIM_POS">Distribusi: Kirim Pos</option>
             </select>
           </div>
 
-          <div x-show="label103Config.source === 'GROUP'">
-            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Instansi / Kelompok</label>
-            <select
-              x-model="label103Config.group_id"
-              @change="resetLabel103Selection(true)"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
-            >
-              <template x-for="grp in groups" :key="'l103-grp-' + grp.id">
-                <option :value="grp.id" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></option>
-              </template>
-            </select>
+          <div x-show="label103Config.source === 'GROUP'" class="space-y-2">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Instansi / Kelompok</label>
+              <select
+                x-model="label103Config.group_id"
+                @change="onLabel103GroupChange()"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+              >
+                <template x-for="grp in groups" :key="'l103-grp-' + grp.id">
+                  <option :value="grp.id" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></option>
+                </template>
+              </select>
+            </div>
+            <div x-show="label103SubgroupsForSelectedGroup().length > 0">
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sub-Instansi / Sub-Bagian</label>
+              <select
+                x-model="label103Config.subgroup"
+                @change="resetLabel103Selection(true)"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+              >
+                <option value="">Semua Sub-Bagian</option>
+                <template x-for="sub in label103SubgroupsForSelectedGroup()" :key="'l103-sub-' + sub">
+                  <option :value="sub" x-text="sub"></option>
+                </template>
+              </select>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                x-model="label103Config.groupInvitedOnly"
+                @change="resetLabel103Selection(true)"
+                class="rounded border-slate-300 text-emerald-600"
+              />
+              <span>Hanya tampilkan tamu yang sudah <strong>Diundang</strong></span>
+            </label>
           </div>
 
           <!-- Checklist Tamu -->

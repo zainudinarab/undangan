@@ -67,8 +67,10 @@
       printingLabel103: false,
       label103ModalOpen: false,
       label103Config: {
-        source: 'INVITED_SESSION', // 'INVITED_SESSION' | 'INVITED_UNPRINTED' | 'ALL_UNPRINTED' | 'SESSION_ALL' | 'GROUP' | 'KIRIM_POS'
+        source: 'INVITED_SESSION', // 'INVITED_SESSION' | 'INVITED_UNPRINTED' | 'ALL_INVITED' | 'ALL_UNPRINTED' | 'SESSION_ALL' | 'GROUP' | 'KIRIM_POS'
         group_id: '',
+        subgroup: '',
+        groupInvitedOnly: false,
         search: '',
         selectedIds: [],
         placementMode: 'AUTO', // 'AUTO' | 'MANUAL'
@@ -3524,10 +3526,35 @@
         this.notify('Template & posisi Label 103 dikembalikan ke default.', 'success');
       },
 
+      label103SubgroupsForSelectedGroup() {
+        var gId = this.label103Config && this.label103Config.group_id;
+        if (!gId) return EMPTY_ARRAY;
+        var seen = {};
+        var list = [];
+        (this.guests || []).forEach(function (g) {
+          if (g.group_id !== gId) return;
+          var sub = (g.subgroup || '').trim();
+          if (!sub || seen[sub]) return;
+          seen[sub] = true;
+          list.push(sub);
+        });
+        return list;
+      },
+
+      onLabel103GroupChange() {
+        this.label103Config.subgroup = '';
+        this.resetLabel103Selection(true);
+      },
+
       label103SourceGuests() {
         var cfg = this.label103Config || {};
         var src = cfg.source || 'INVITED_SESSION';
         var self = this;
+        if (src === 'ALL_INVITED') {
+          return this.guests.filter(function (g) {
+            return Boolean(g.is_invited);
+          });
+        }
         if (src === 'ALL_UNPRINTED') {
           return this.guests.filter(function (g) {
             return Boolean(g.is_invited) && !g.is_printed;
@@ -3539,7 +3566,10 @@
         if (src === 'GROUP') {
           if (!cfg.group_id) return EMPTY_ARRAY;
           return this.guests.filter(function (g) {
-            return g.group_id === cfg.group_id;
+            if (g.group_id !== cfg.group_id) return false;
+            if (cfg.subgroup && (g.subgroup || '').trim() !== cfg.subgroup) return false;
+            if (cfg.groupInvitedOnly && !g.is_invited) return false;
+            return true;
           });
         }
         var sessionGroupIds = {};
