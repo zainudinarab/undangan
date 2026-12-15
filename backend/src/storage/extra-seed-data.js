@@ -30,6 +30,13 @@ function buildExtraGroups() {
       office_address: '',
       office_pic: '',
     },
+    {
+      id: 'grp_keluarga',
+      name: 'KELUARGA',
+      session: 'minggu_siang',
+      office_address: '',
+      office_pic: '',
+    },
   ];
 }
 
@@ -398,6 +405,37 @@ function buildExtraGuests() {
     var num = String(idx + 1).padStart(2, '0');
     var g = makeGuest('ydemak_' + num, item[1], 'grp_yayasan_demak', item[0], '', demakNote);
     g.kota = 'Demak';
+    guests.push(g);
+  });
+
+  // 8. KELUARGA — MINGGU SIANG (20)
+  var kelNote = 'Data Keluarga (Minggu Siang)';
+  var kelRows = [
+    ["Kek, H. Syafi'i", 'Munib sekalian', ''],
+    ["Kek, H. Syafi'i", 'Ashfiyyah', ''],
+    ["Kek, H. Syafi'i", 'Alfiyyah', ''],
+    ["Kek, H. Syafi'i", 'Afwah', ''],
+    ["Kek, H. Syafi'i", "Marfu'ah", ''],
+    ["Kek, H. Syafi'i", 'Nadliroh', ''],
+    ['Keluarga KH. Abdus Syakur', "KH. Anas Ma'ruf (sekalian)", ''],
+    ['Keluarga KH. Abdus Syakur', 'KH. M. Sholeh Syakur (sekalian)', ''],
+    ['Keluarga KH. Abdus Syakur', 'Hj. Istiqomah', ''],
+    ['Keluarga KH. Abdus Syakur', 'Hj. Fauziyah', ''],
+    ['Keluarga Hj. Maryam', 'Muhammad Nur (sekalian)', ''],
+    ['Keluarga Hj. Maryam', "Musta'in (sekalian)", ''],
+    ["Keluarga Nyai Masri'ah", 'Hj. Zainiyah', ''],
+    ["Keluarga Nyai Masri'ah", 'H. Khoirul Anwar (sekalian)', ''],
+    ["Keluarga Nyai Masri'ah", "Muhammad Syafi'i (sekalian)", ''],
+    ["Keluarga Nyai Masri'ah", 'Bahrul Ulum (sekalian)', ''],
+    ["Keluarga Nyai Masri'ah", 'H. Arif Anwar (sekalian)', ''],
+    ["Keluarga Nyai Masri'ah", 'Muhammad Roqib (sekalian)', ''],
+    ['Keluarga KH. Sarbini', 'Nur Diana (sekalian)', ''],
+    ['PP. Salafiyah', 'Nyai Hj. Chilyah Choiron', 'Bangil Pasuruan'],
+  ];
+  kelRows.forEach(function (item, idx) {
+    var num = String(idx + 1).padStart(2, '0');
+    var g = makeGuest('kel_' + num, item[1], 'grp_keluarga', item[0], '', kelNote);
+    if (item[2]) g.kota = item[2];
     guests.push(g);
   });
 

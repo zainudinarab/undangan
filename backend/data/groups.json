@@ -55,5 +55,12 @@
     "session": "sabtu_pagi",
     "office_address": "",
     "office_pic": ""
+  },
+  {
+    "id": "grp_keluarga",
+    "name": "KELUARGA",
+    "session": "minggu_siang",
+    "office_address": "",
+    "office_pic": ""
   }
 ]
