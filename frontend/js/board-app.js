@@ -82,6 +82,7 @@
         customFontSizes: {}, // { [guestId]: number (pt) }
         showJabatan: true,
         showGroup: true,
+        showSubgroup: true,
         showKota: false,
         showAddress: false,
         showBorder: true,
@@ -130,6 +131,7 @@
         paper: 'A4_PORTRAIT', // 'A4_PORTRAIT' | 'A4_LANDSCAPE' | 'F4_PORTRAIT'
         showJabatan: true,
         showGroup: true,
+        showSubgroup: true,
         showKota: false,
         showParaf: true,
         showNotes: false,
