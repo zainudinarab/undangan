@@ -169,16 +169,23 @@
         body: { is_invited: Boolean(isInvited) },
       });
     },
-    updateGuestPrinted: function (id, isPrinted) {
+    updateGuestPrinted: function (id, isPrinted, printBatch) {
       return request('/guests/' + encodeURIComponent(id) + '/printed', {
         method: 'PATCH',
-        body: { is_printed: Boolean(isPrinted) },
+        body: {
+          is_printed: Boolean(isPrinted),
+          print_batch: printBatch || null,
+        },
       });
     },
-    bulkUpdateGuestPrinted: function (guestIds, isPrinted) {
+    bulkUpdateGuestPrinted: function (guestIds, isPrinted, printBatch) {
       return request('/guests/bulk-printed', {
         method: 'POST',
-        body: { guest_ids: guestIds, is_printed: Boolean(isPrinted) },
+        body: {
+          guest_ids: guestIds,
+          is_printed: Boolean(isPrinted),
+          print_batch: printBatch || null,
+        },
       });
     },
     renameSubgroup: function (groupId, oldSubgroup, newSubgroup) {

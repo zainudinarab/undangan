@@ -410,6 +410,7 @@
         Jabatan: gst.jabatan || '-',
         'Status Undangan': gst.is_invited ? 'Diundang' : 'Belum Diundang',
         'Status Cetak': gst.is_printed ? 'Tercetak' : 'Belum Cetak',
+        'Kloter Cetak': gst.print_batch ? 'Kloter #' + gst.print_batch : '-',
         'Kota / Alamat': gst.delivery_address || gst.kota || '-',
       };
     });
@@ -428,6 +429,7 @@
         { wch: 24 },
         { wch: 16 },
         { wch: 15 },
+        { wch: 14 },
         { wch: 28 },
       ];
       global.XLSX.utils.book_append_sheet(wb, ws, 'Status Cetak');
@@ -436,7 +438,7 @@
       return { filename: filename, count: rows.length, mode: 'xlsx' };
     }
 
-    var csvHeader = 'No,Sesi,Instansi / Grup,Sub Bagian,Nama Tamu,Jabatan,Status Undangan,Status Cetak,Kota / Alamat\n';
+    var csvHeader = 'No,Sesi,Instansi / Grup,Sub Bagian,Nama Tamu,Jabatan,Status Undangan,Status Cetak,Kloter Cetak,Kota / Alamat\n';
     var csvBody = rows
       .map(function (r) {
         return [
@@ -448,6 +450,7 @@
           r['Jabatan'],
           r['Status Undangan'],
           r['Status Cetak'],
+          r['Kloter Cetak'],
           r['Kota / Alamat'],
         ]
           .map(function (v) {

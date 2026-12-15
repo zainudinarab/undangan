@@ -614,7 +614,15 @@ router.patch('/guests/:id/printed', authMiddleware.requireOperator, async functi
 
     var current = guests[idx];
     var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
-    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    var nextBatch = nextPrinted
+      ? (req.body && req.body.print_batch ? Number(req.body.print_batch) : (current.print_batch || null))
+      : null;
+    var nextPrintedAt = nextPrinted ? (req.body && req.body.printed_at ? String(req.body.printed_at) : (current.printed_at || new Date().toISOString())) : '';
+    var updated = Object.assign({}, current, {
+      is_printed: nextPrinted,
+      print_batch: nextBatch,
+      printed_at: nextPrintedAt,
+    });
     guests[idx] = updated;
     await db.setCollection('guests', guests);
 
@@ -633,6 +641,8 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var body = req.body || {};
     var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
     var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var printBatch = isPrinted && body.print_batch ? Number(body.print_batch) : null;
+    var printedAt = isPrinted ? (body.printed_at ? String(body.printed_at) : new Date().toISOString()) : '';
     var idSet = {};
     guestIds.forEach(function (id) {
       idSet[String(id)] = true;
@@ -644,7 +654,11 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var nextGuests = guests.map(function (g) {
       if (!idSet[g.id]) return g;
       updatedCount += 1;
-      var u = Object.assign({}, g, { is_printed: isPrinted });
+      var u = Object.assign({}, g, {
+        is_printed: isPrinted,
+        print_batch: isPrinted ? (printBatch || g.print_batch || null) : null,
+        printed_at: isPrinted ? printedAt : '',
+      });
       updatedGuests.push(u);
       return u;
     });
@@ -724,7 +738,15 @@ router.patch('/guests/:id/printed', authMiddleware.requireOperator, async functi
 
     var current = guests[idx];
     var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
-    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    var nextBatch = nextPrinted
+      ? (req.body && req.body.print_batch ? Number(req.body.print_batch) : (current.print_batch || null))
+      : null;
+    var nextPrintedAt = nextPrinted ? (req.body && req.body.printed_at ? String(req.body.printed_at) : (current.printed_at || new Date().toISOString())) : '';
+    var updated = Object.assign({}, current, {
+      is_printed: nextPrinted,
+      print_batch: nextBatch,
+      printed_at: nextPrintedAt,
+    });
     guests[idx] = updated;
     await db.setCollection('guests', guests);
 
@@ -743,6 +765,8 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var body = req.body || {};
     var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
     var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var printBatch = isPrinted && body.print_batch ? Number(body.print_batch) : null;
+    var printedAt = isPrinted ? (body.printed_at ? String(body.printed_at) : new Date().toISOString()) : '';
     var idSet = {};
     guestIds.forEach(function (id) {
       idSet[String(id)] = true;
@@ -754,7 +778,11 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var nextGuests = guests.map(function (g) {
       if (!idSet[g.id]) return g;
       updatedCount += 1;
-      var u = Object.assign({}, g, { is_printed: isPrinted });
+      var u = Object.assign({}, g, {
+        is_printed: isPrinted,
+        print_batch: isPrinted ? (printBatch || g.print_batch || null) : null,
+        printed_at: isPrinted ? printedAt : '',
+      });
       updatedGuests.push(u);
       return u;
     });
@@ -1087,7 +1115,15 @@ router.patch('/guests/:id/printed', authMiddleware.requireOperator, async functi
 
     var current = guests[idx];
     var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
-    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    var nextBatch = nextPrinted
+      ? (req.body && req.body.print_batch ? Number(req.body.print_batch) : (current.print_batch || null))
+      : null;
+    var nextPrintedAt = nextPrinted ? (req.body && req.body.printed_at ? String(req.body.printed_at) : (current.printed_at || new Date().toISOString())) : '';
+    var updated = Object.assign({}, current, {
+      is_printed: nextPrinted,
+      print_batch: nextBatch,
+      printed_at: nextPrintedAt,
+    });
     guests[idx] = updated;
     await db.setCollection('guests', guests);
 
@@ -1106,6 +1142,8 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var body = req.body || {};
     var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
     var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var printBatch = isPrinted && body.print_batch ? Number(body.print_batch) : null;
+    var printedAt = isPrinted ? (body.printed_at ? String(body.printed_at) : new Date().toISOString()) : '';
     var idSet = {};
     guestIds.forEach(function (id) {
       idSet[String(id)] = true;
@@ -1117,7 +1155,11 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var nextGuests = guests.map(function (g) {
       if (!idSet[g.id]) return g;
       updatedCount += 1;
-      var u = Object.assign({}, g, { is_printed: isPrinted });
+      var u = Object.assign({}, g, {
+        is_printed: isPrinted,
+        print_batch: isPrinted ? (printBatch || g.print_batch || null) : null,
+        printed_at: isPrinted ? printedAt : '',
+      });
       updatedGuests.push(u);
       return u;
     });
@@ -1185,7 +1227,15 @@ router.patch('/guests/:id/printed', authMiddleware.requireOperator, async functi
 
     var current = guests[idx];
     var nextPrinted = req.body && req.body.is_printed !== undefined ? Boolean(req.body.is_printed) : !current.is_printed;
-    var updated = Object.assign({}, current, { is_printed: nextPrinted });
+    var nextBatch = nextPrinted
+      ? (req.body && req.body.print_batch ? Number(req.body.print_batch) : (current.print_batch || null))
+      : null;
+    var nextPrintedAt = nextPrinted ? (req.body && req.body.printed_at ? String(req.body.printed_at) : (current.printed_at || new Date().toISOString())) : '';
+    var updated = Object.assign({}, current, {
+      is_printed: nextPrinted,
+      print_batch: nextBatch,
+      printed_at: nextPrintedAt,
+    });
     guests[idx] = updated;
     await db.setCollection('guests', guests);
 
@@ -1204,6 +1254,8 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var body = req.body || {};
     var guestIds = Array.isArray(body.guest_ids) ? body.guest_ids : [];
     var isPrinted = body.is_printed !== undefined ? Boolean(body.is_printed) : true;
+    var printBatch = isPrinted && body.print_batch ? Number(body.print_batch) : null;
+    var printedAt = isPrinted ? (body.printed_at ? String(body.printed_at) : new Date().toISOString()) : '';
     var idSet = {};
     guestIds.forEach(function (id) {
       idSet[String(id)] = true;
@@ -1215,7 +1267,11 @@ router.post('/guests/bulk-printed', authMiddleware.requireOperator, async functi
     var nextGuests = guests.map(function (g) {
       if (!idSet[g.id]) return g;
       updatedCount += 1;
-      var u = Object.assign({}, g, { is_printed: isPrinted });
+      var u = Object.assign({}, g, {
+        is_printed: isPrinted,
+        print_batch: isPrinted ? (printBatch || g.print_batch || null) : null,
+        printed_at: isPrinted ? printedAt : '',
+      });
       updatedGuests.push(u);
       return u;
     });

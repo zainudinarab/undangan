@@ -71,6 +71,7 @@
         group_id: '',
         subgroup: '',
         groupInvitedOnly: false,
+        printBatch: '',
         search: '',
         selectedIds: [],
         placementMode: 'AUTO', // 'AUTO' | 'MANUAL'
@@ -110,6 +111,7 @@
       },
       printedSessionFilter: 'ALL', // 'ALL' | 'sabtu_pagi' | 'sabtu_sore' | 'minggu_siang'
       printedStatusFilter: 'ALL', // 'ALL' | 'UNPRINTED' | 'PRINTED'
+      printedBatchFilter: 'ALL', // 'ALL' | <batchNumberString>
       printedSearch: '',
       printedSelectedIds: [],
       printedBulkUpdating: false,
@@ -3043,10 +3045,40 @@
         };
       },
 
+      nextPrintBatchNumber() {
+        var maxBatch = 0;
+        var list = toRaw(this.guests) || [];
+        for (var i = 0; i < list.length; i++) {
+          var b = Number(list[i] && list[i].print_batch ? list[i].print_batch : 0);
+          if (b > maxBatch) maxBatch = b;
+        }
+        return maxBatch + 1;
+      },
+
+      availablePrintBatches() {
+        var counts = {};
+        var list = toRaw(this.guests) || [];
+        for (var i = 0; i < list.length; i++) {
+          var g = list[i];
+          if (g && g.is_printed && g.print_batch) {
+            var b = Number(g.print_batch);
+            if (b > 0) counts[b] = (counts[b] || 0) + 1;
+          }
+        }
+        return Object.keys(counts)
+          .map(function (k) {
+            return { batch: Number(k), count: counts[k] };
+          })
+          .sort(function (a, b) {
+            return a.batch - b.batch;
+          });
+      },
+
       printedViewGuests() {
         var self = this;
         var ses = this.printedSessionFilter || 'ALL';
         var st = this.printedStatusFilter || 'ALL';
+        var batchFilter = this.printedBatchFilter || 'ALL';
         var q = this.normalize(this.printedSearch || '');
         var groupMap = {};
         (this.groups || []).forEach(function (grp) {
@@ -3059,6 +3091,7 @@
           if (ses !== 'ALL' && (!grp || grp.session !== ses)) return false;
           if (st === 'UNPRINTED' && g.is_printed) return false;
           if (st === 'PRINTED' && !g.is_printed) return false;
+          if (batchFilter !== 'ALL' && String(g.print_batch || '') !== String(batchFilter)) return false;
           if (q) {
             var hay =
               (g.name || '') +
@@ -3102,20 +3135,25 @@
           return;
         }
         this.printedBulkUpdating = true;
+        var batchNum = isPrinted ? this.nextPrintBatchNumber() : null;
         try {
-          await api.bulkUpdateGuestPrinted(ids, Boolean(isPrinted));
+          await api.bulkUpdateGuestPrinted(ids, Boolean(isPrinted), batchNum);
           var idSet = {};
           ids.forEach(function (id) {
             idSet[id] = true;
           });
           this.guests = this.guests.map(function (g) {
-            return idSet[g.id] ? Object.assign({}, g, { is_printed: Boolean(isPrinted) }) : g;
+            if (!idSet[g.id]) return g;
+            return Object.assign({}, g, {
+              is_printed: Boolean(isPrinted),
+              print_batch: isPrinted ? batchNum : null,
+            });
           });
           this.printedSelectedIds = [];
           this.notify(
             ids.length +
               ' tamu berhasil diubah menjadi ' +
-              (isPrinted ? 'Tercetak' : 'Belum Cetak') +
+              (isPrinted ? 'Tercetak (Kloter #' + batchNum + ')' : 'Belum Cetak') +
               '.',
             'success'
           );
@@ -3550,6 +3588,13 @@
         var cfg = this.label103Config || {};
         var src = cfg.source || 'INVITED_SESSION';
         var self = this;
+        if (src === 'PRINT_BATCH') {
+          var bNum = Number(cfg.printBatch || 0);
+          if (!bNum) return EMPTY_ARRAY;
+          return this.guests.filter(function (g) {
+            return Boolean(g.is_printed) && Number(g.print_batch) === bNum;
+          });
+        }
         if (src === 'ALL_INVITED') {
           return this.guests.filter(function (g) {
             return Boolean(g.is_invited);
@@ -3805,15 +3850,18 @@
               if (styleEl) styleEl.textContent = '';
               if (shouldMarkPrinted && printedIds.length > 0 && typeof api.bulkUpdateGuestPrinted === 'function') {
                 try {
-                  await api.bulkUpdateGuestPrinted(printedIds, true);
+                  var batchNum = self.nextPrintBatchNumber();
+                  await api.bulkUpdateGuestPrinted(printedIds, true, batchNum);
                   var idSet = {};
                   printedIds.forEach(function (id) {
                     idSet[id] = true;
                   });
                   self.guests = self.guests.map(function (g) {
-                    return idSet[g.id] ? Object.assign({}, g, { is_printed: true }) : g;
+                    return idSet[g.id]
+                      ? Object.assign({}, g, { is_printed: true, print_batch: batchNum })
+                      : g;
                   });
-                  self.notify(printedIds.length + ' tamu otomatis ditandai Tercetak.', 'success');
+                  self.notify(printedIds.length + ' tamu ditandai Tercetak (Kloter #' + batchNum + ').', 'success');
                 } catch (err) {
                   self.notify(err.message || 'Gagal menandai status tercetak.', 'error');
                 }

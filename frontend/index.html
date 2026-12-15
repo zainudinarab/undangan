@@ -915,7 +915,8 @@
                               x-show="gst.is_printed"
                               class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-100 text-blue-800 border border-blue-200 shrink-0"
                               title="Undangan sudah tercetak (ubah di menu Status Cetak jika perlu)"
-                            >🖨️ Tercetak</span>
+                              x-text="'🖨️ Tercetak' + (gst.print_batch ? ' · #' + gst.print_batch : '')"
+                            ></span>
                             <button
                               type="button"
                               x-show="!gst.is_printed"
@@ -2131,7 +2132,7 @@
 
           <!-- Filter & Aksi Massal -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
               <select
                 x-model="printedSessionFilter"
                 @change="printedSelectedIds = []"
@@ -2151,6 +2152,17 @@
                 <option value="ALL">Semua Status Cetak</option>
                 <option value="UNPRINTED">Belum Cetak Saja</option>
                 <option value="PRINTED">Sudah Tercetak Saja</option>
+              </select>
+
+              <select
+                x-model="printedBatchFilter"
+                @change="printedSelectedIds = []"
+                class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-blue-500"
+              >
+                <option value="ALL">Semua Kloter Cetak</option>
+                <template x-for="b in availablePrintBatches()" :key="'pbat-' + b.batch">
+                  <option :value="String(b.batch)" x-text="'Kloter #' + b.batch + ' (' + b.count + ' tamu)'"></option>
+                </template>
               </select>
 
               <input
@@ -2225,7 +2237,7 @@
                   <span
                     class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
                     :class="gst.is_printed ? 'bg-blue-100 text-blue-800 border border-blue-200' : 'bg-amber-50 text-amber-800 border border-amber-200'"
-                    x-text="gst.is_printed ? '🖨️ Tercetak' : 'Belum Cetak'"
+                    x-text="gst.is_printed ? ('🖨️ Tercetak' + (gst.print_batch ? ' · Kloter #' + gst.print_batch : '')) : 'Belum Cetak'"
                   ></span>
                 </label>
               </template>
@@ -2300,7 +2312,22 @@
               <option value="ALL_UNPRINTED">Semua Sesi — Diundang (Belum Cetak)</option>
               <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
               <option value="GROUP">Pilih Instansi &amp; Sub-Instansi</option>
+              <option value="PRINT_BATCH">Cetak Ulang per Kloter Cetak</option>
               <option value="KIRIM_POS">Distribusi: Kirim Pos</option>
+            </select>
+          </div>
+
+          <div x-show="label103Config.source === 'PRINT_BATCH'">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Pilih Kloter Cetak</label>
+            <select
+              x-model="label103Config.printBatch"
+              @change="resetLabel103Selection(true)"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+            >
+              <option value="">-- Pilih Kloter --</option>
+              <template x-for="b in availablePrintBatches()" :key="'l103-bat-' + b.batch">
+                <option :value="String(b.batch)" x-text="'Kloter #' + b.batch + ' (' + b.count + ' tamu)'"></option>
+              </template>
             </select>
           </div>
 
@@ -2387,7 +2414,11 @@
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5">
                       <span class="font-semibold text-slate-900 truncate" x-text="gst.name"></span>
-                      <span x-show="gst.is_printed" class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-bold shrink-0">Tercetak</span>
+                      <span
+                        x-show="gst.is_printed"
+                        class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-bold shrink-0"
+                        x-text="gst.print_batch ? 'Kloter #' + gst.print_batch : 'Tercetak'"
+                      ></span>
                     </div>
                     <div class="text-[11px] text-slate-500 truncate" x-text="(gst.jabatan || gst.subgroup || '-') + ' · ' + groupNameForGuest(gst)"></div>
                   </div>
