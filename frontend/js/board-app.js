@@ -117,6 +117,23 @@
       printedSearch: '',
       printedSelectedIds: [],
       printedBulkUpdating: false,
+      printingAbsensi: false,
+      absensiConfig: {
+        source: 'PRINT_BATCH', // 'PRINT_BATCH' | 'INVITED_SESSION' | 'ALL_INVITED' | 'GROUP' | 'SESSION_ALL'
+        printBatch: '',
+        group_id: '',
+        subgroup: '',
+        groupInvitedOnly: true,
+        search: '',
+        title: 'DAFTAR ABSENSI / TANDA TERIMA UNDANGAN',
+        subtitle: '',
+        paper: 'A4_PORTRAIT', // 'A4_PORTRAIT' | 'A4_LANDSCAPE' | 'F4_PORTRAIT'
+        showJabatan: true,
+        showGroup: true,
+        showKota: false,
+        showParaf: true,
+        showNotes: false,
+      },
       receiptOfficeId: '',
       bulkDeliveryModalOpen: false,
       renameSubgroupModalOpen: false,
@@ -3227,6 +3244,147 @@
         } finally {
           this.renameSubgroupSaving = false;
         }
+      },
+
+      openAbsensiView() {
+        this.sidebarOpen = false;
+        var batches = this.availablePrintBatches();
+        if (!this.absensiConfig.printBatch && batches.length > 0) {
+          this.absensiConfig.printBatch = String(batches[batches.length - 1].batch);
+        }
+        if (!this.absensiConfig.group_id && this.groups.length > 0) {
+          var firstInSes = this.groups.find(function (g) {
+            return g.session === this.activeSession;
+          }, this);
+          this.absensiConfig.group_id = (firstInSes || this.groups[0]).id;
+        }
+        this.activeView = 'absensi';
+      },
+
+      absensiSubgroupsForSelectedGroup() {
+        var gId = this.absensiConfig && this.absensiConfig.group_id;
+        if (!gId) return EMPTY_ARRAY;
+        var seen = {};
+        var list = [];
+        (this.guests || []).forEach(function (g) {
+          if (g.group_id !== gId) return;
+          var sub = (g.subgroup || '').trim();
+          if (!sub || seen[sub]) return;
+          seen[sub] = true;
+          list.push(sub);
+        });
+        return list;
+      },
+
+      absensiGuests() {
+        var cfg = this.absensiConfig || {};
+        var src = cfg.source || 'PRINT_BATCH';
+        var self = this;
+        var list = [];
+
+        if (src === 'PRINT_BATCH') {
+          var bNum = Number(cfg.printBatch || 0);
+          if (bNum) {
+            list = (this.guests || []).filter(function (g) {
+              return Boolean(g.is_printed) && Number(g.print_batch) === bNum;
+            });
+          }
+        } else if (src === 'ALL_INVITED') {
+          list = (this.guests || []).filter(function (g) {
+            return Boolean(g.is_invited);
+          });
+        } else if (src === 'GROUP') {
+          if (cfg.group_id) {
+            list = (this.guests || []).filter(function (g) {
+              if (g.group_id !== cfg.group_id) return false;
+              if (cfg.subgroup && (g.subgroup || '').trim() !== cfg.subgroup) return false;
+              if (cfg.groupInvitedOnly && !g.is_invited) return false;
+              return true;
+            });
+          }
+        } else {
+          var sessionGroupIds = {};
+          (this.groups || []).forEach(function (grp) {
+            if (grp.session === self.activeSession) {
+              sessionGroupIds[grp.id] = true;
+            }
+          });
+          list = (this.guests || []).filter(function (g) {
+            if (!sessionGroupIds[g.group_id]) return false;
+            if (src === 'INVITED_SESSION') return Boolean(g.is_invited);
+            return true;
+          });
+        }
+
+        var q = this.normalize(cfg.search || '');
+        if (!q) return list;
+        return list.filter(function (g) {
+          var hay =
+            (g.name || '') +
+            ' ' +
+            (g.jabatan || '') +
+            ' ' +
+            (g.subgroup || '') +
+            ' ' +
+            self.plainGroupNameForGuest(g);
+          return self.normalize(hay).indexOf(q) !== -1;
+        });
+      },
+
+      absensiResolvedSubtitle() {
+        var cfg = this.absensiConfig || {};
+        if ((cfg.subtitle || '').trim()) return cfg.subtitle.trim();
+        if (cfg.source === 'PRINT_BATCH' && cfg.printBatch) {
+          return 'Kloter Cetak #' + cfg.printBatch;
+        }
+        if (cfg.source === 'ALL_INVITED') return 'Semua Sesi — Tamu Diundang';
+        if (cfg.source === 'INVITED_SESSION') {
+          return 'Tamu Diundang — Sesi ' + this.sessionLabel(this.activeSession);
+        }
+        if (cfg.source === 'SESSION_ALL') {
+          return 'Semua Tamu — Sesi ' + this.sessionLabel(this.activeSession);
+        }
+        if (cfg.source === 'GROUP' && cfg.group_id) {
+          var grp = (this.groups || []).find(function (g) {
+            return g.id === cfg.group_id;
+          });
+          var base = grp ? grp.name : '';
+          return cfg.subgroup ? base + ' — ' + cfg.subgroup : base;
+        }
+        return '';
+      },
+
+      printAbsensi() {
+        var list = this.absensiGuests();
+        if (!list || list.length === 0) {
+          this.notify('Tidak ada daftar nama untuk dicetak pada filter ini.', 'error');
+          return;
+        }
+        var self = this;
+        var styleEl = document.getElementById('label103-page-style');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'label103-page-style';
+          document.head.appendChild(styleEl);
+        }
+        var p = this.absensiConfig.paper || 'A4_PORTRAIT';
+        if (p === 'A4_LANDSCAPE') {
+          styleEl.textContent = '@media print { @page { size: A4 landscape; margin: 10mm; } }';
+        } else if (p === 'F4_PORTRAIT') {
+          styleEl.textContent = '@media print { @page { size: 215mm 330mm; margin: 10mm; } }';
+        } else {
+          styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 10mm; } }';
+        }
+        this.printingAbsensi = true;
+        this.$nextTick(function () {
+          setTimeout(function () {
+            global.print();
+            setTimeout(function () {
+              self.printingAbsensi = false;
+              if (styleEl) styleEl.textContent = '';
+            }, 300);
+          }, 120);
+        });
       },
 
       printCurrentTab() {

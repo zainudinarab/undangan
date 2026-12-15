@@ -238,7 +238,7 @@
     x-cloak
     x-show="!authChecking && isAuthenticated"
     class="min-h-screen flex"
-    :class="[isPimpinan ? 'flex-col' : 'flex-row', printingLabel103 ? 'print-hide' : '']"
+    :class="[isPimpinan ? 'flex-col' : 'flex-row', (printingLabel103 || printingAbsensi) ? 'print-hide' : '']"
   >
 
     <!-- TOP BAR KHUSUS PIMPINAN -->
@@ -419,6 +419,15 @@
               class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"
               x-text="printedUnprintedInvitedCount()"
             ></span>
+          </button>
+
+          <button
+            @click="openAbsensiView()"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition cursor-pointer"
+            :class="activeView === 'absensi' ? 'bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold' : 'hover:bg-indigo-50 text-indigo-700'"
+          >
+            <span>📋</span>
+            <span>Cetak Absensi</span>
           </button>
 
           <button
@@ -2931,6 +2940,210 @@
         </main>
       </div>
 
+      <!-- VIEW: CETAK ABSENSI / DAFTAR NAMA (HALAMAN PENUH) -->
+      <div x-show="activeView === 'absensi'" class="flex-1 flex flex-col min-w-0 no-print">
+        <header x-show="!isPimpinan" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button
+                @click="sidebarOpen = true"
+                class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
+                aria-label="Buka menu"
+              >☰</button>
+              <div class="min-w-0">
+                <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">📋 Cetak Daftar Absensi / Tanda Terima</h1>
+                <p class="text-xs text-slate-500 truncate">Cetak tabel daftar nama untuk diikat bersama bundel undangan atau absensi kehadiran</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              :disabled="absensiGuests().length === 0"
+              @click="printAbsensi()"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-semibold cursor-pointer shrink-0"
+            >
+              🖨️ Cetak Absensi (<span x-text="absensiGuests().length"></span>)
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6 max-w-6xl w-full mx-auto space-y-4">
+          <!-- Pengaturan Sumber & Kolom -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Sumber Daftar Nama</label>
+                <select
+                  x-model="absensiConfig.source"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-indigo-500"
+                >
+                  <option value="PRINT_BATCH">Per Kloter Cetak</option>
+                  <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
+                  <option value="ALL_INVITED">Semua Sesi — Tamu Diundang</option>
+                  <option value="GROUP">Pilih Instansi &amp; Sub-Instansi</option>
+                  <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
+                </select>
+              </div>
+
+              <div x-show="absensiConfig.source === 'PRINT_BATCH'">
+                <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Pilih Kloter Cetak</label>
+                <select
+                  x-model="absensiConfig.printBatch"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-indigo-500"
+                >
+                  <option value="">-- Pilih Kloter --</option>
+                  <template x-for="b in availablePrintBatches()" :key="'ab-bat-' + b.batch">
+                    <option :value="String(b.batch)" x-text="'Kloter #' + b.batch + ' (' + b.count + ' tamu)'"></option>
+                  </template>
+                </select>
+              </div>
+
+              <div x-show="absensiConfig.source === 'GROUP'">
+                <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Instansi / Kelompok</label>
+                <select
+                  x-model="absensiConfig.group_id"
+                  @change="absensiConfig.subgroup = ''"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-indigo-500"
+                >
+                  <template x-for="grp in groups" :key="'ab-grp-' + grp.id">
+                    <option :value="grp.id" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></option>
+                  </template>
+                </select>
+              </div>
+
+              <div x-show="absensiConfig.source === 'GROUP' && absensiSubgroupsForSelectedGroup().length > 0">
+                <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Sub-Instansi</label>
+                <select
+                  x-model="absensiConfig.subgroup"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-indigo-500"
+                >
+                  <option value="">Semua Sub-Bagian</option>
+                  <template x-for="sub in absensiSubgroupsForSelectedGroup()" :key="'ab-sub-' + sub">
+                    <option :value="sub" x-text="sub"></option>
+                  </template>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Cari Nama / Filter</label>
+                <input
+                  type="text"
+                  x-model="absensiConfig.search"
+                  placeholder="Cari nama / jabatan..."
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Judul Tabel</label>
+                <input
+                  type="text"
+                  x-model="absensiConfig.title"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sub-Judul / Keterangan (Opsional)</label>
+                <input
+                  type="text"
+                  x-model="absensiConfig.subtitle"
+                  :placeholder="absensiResolvedSubtitle() || 'Contoh: Bundel Undangan I'"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ukuran Kertas</label>
+                <select
+                  x-model="absensiConfig.paper"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white outline-none focus:border-indigo-500"
+                >
+                  <option value="A4_PORTRAIT">A4 Portrait (Berdiri)</option>
+                  <option value="A4_LANDSCAPE">A4 Landscape (Mendatar)</option>
+                  <option value="F4_PORTRAIT">F4 / Folio Portrait</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+                <label x-show="absensiConfig.source === 'GROUP'" class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" x-model="absensiConfig.groupInvitedOnly" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Hanya yang <strong>Diundang</strong></span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" x-model="absensiConfig.showJabatan" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Kolom Jabatan</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" x-model="absensiConfig.showGroup" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Kolom Instansi</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" x-model="absensiConfig.showKota" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Kolom Kota/Alamat</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" x-model="absensiConfig.showParaf" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Kolom Paraf / Cek</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" x-model="absensiConfig.showNotes" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Kolom Keterangan</span>
+                </label>
+              </div>
+              <div class="text-xs font-semibold text-slate-600">
+                Total: <span class="text-indigo-700" x-text="absensiGuests().length"></span> nama
+              </div>
+            </div>
+          </div>
+
+          <!-- Preview Tabel Absensi -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 overflow-x-auto">
+            <div class="border-b border-slate-200 pb-3 mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900" x-text="absensiConfig.title || 'DAFTAR ABSENSI UNDANGAN'"></h2>
+                <p class="text-xs text-slate-500 mt-0.5" x-text="absensiResolvedSubtitle()"></p>
+              </div>
+              <div class="text-xs text-slate-500">
+                Jumlah: <strong class="text-slate-800" x-text="absensiGuests().length + ' orang'"></strong>
+              </div>
+            </div>
+
+            <div x-show="absensiGuests().length === 0" class="py-10 text-center text-sm text-slate-400">
+              Tidak ada tamu pada sumber / kloter yang dipilih.
+            </div>
+
+            <table x-show="absensiGuests().length > 0" class="w-full text-xs border-collapse border border-slate-300">
+              <thead>
+                <tr class="bg-slate-100 text-left text-slate-700">
+                  <th class="border border-slate-300 px-2.5 py-2 w-10 text-center">No</th>
+                  <th class="border border-slate-300 px-2.5 py-2">Nama Tamu Undangan</th>
+                  <th x-show="absensiConfig.showJabatan" class="border border-slate-300 px-2.5 py-2">Jabatan</th>
+                  <th x-show="absensiConfig.showGroup" class="border border-slate-300 px-2.5 py-2">Instansi / Sub-Bagian</th>
+                  <th x-show="absensiConfig.showKota" class="border border-slate-300 px-2.5 py-2">Kota / Alamat</th>
+                  <th x-show="absensiConfig.showParaf" class="border border-slate-300 px-2.5 py-2 w-28 text-center">Paraf / Cek</th>
+                  <th x-show="absensiConfig.showNotes" class="border border-slate-300 px-2.5 py-2 w-32">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(gst, idx) in absensiGuests()" :key="'ab-row-' + gst.id">
+                  <tr class="hover:bg-slate-50">
+                    <td class="border border-slate-300 px-2.5 py-2 text-center text-slate-500" x-text="idx + 1"></td>
+                    <td class="border border-slate-300 px-2.5 py-2 font-medium text-slate-900" x-text="gst.name"></td>
+                    <td x-show="absensiConfig.showJabatan" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.jabatan || '-'"></td>
+                    <td x-show="absensiConfig.showGroup" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="plainGroupNameForGuest(gst) + (gst.subgroup ? ' · ' + gst.subgroup : '')"></td>
+                    <td x-show="absensiConfig.showKota" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.delivery_address || gst.kota || '-'"></td>
+                    <td x-show="absensiConfig.showParaf" class="border border-slate-300 px-2.5 py-2 text-slate-400 text-[10px]" x-text="(idx + 1) + '.'"></td>
+                    <td x-show="absensiConfig.showNotes" class="border border-slate-300 px-2.5 py-2"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+
       <!-- VIEW 6: TINJAU RANGKAP JABATAN / NAMA SAMA (HALAMAN PENUH) -->
       <div x-show="activeView === 'overlaps'" class="flex-1 flex flex-col min-w-0 no-print">
         <header x-show="!isPimpinan" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 lg:px-6">
@@ -4347,6 +4560,47 @@
         </template>
       </div>
     </template>
+  </div>
+
+  <!-- PRINT-ONLY: DAFTAR ABSENSI / TANDA TERIMA (TABEL) -->
+  <div x-show="printingAbsensi" class="hidden print:block bg-white text-black" style="font-size: 10pt;">
+    <div style="border-bottom: 1.5px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-end;">
+      <div>
+        <div style="font-size: 13pt; font-weight: 700; color: #0f172a;" x-text="absensiConfig.title || 'DAFTAR ABSENSI UNDANGAN'"></div>
+        <div style="font-size: 9.5pt; color: #334155; margin-top: 2px;" x-text="absensiResolvedSubtitle()"></div>
+      </div>
+      <div style="text-align: right; font-size: 8.5pt; color: #475569;">
+        <div>Total: <strong x-text="absensiGuests().length + ' orang'"></strong></div>
+        <div x-text="new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })"></div>
+      </div>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse; font-size: 9pt;">
+      <thead style="display: table-header-group;">
+        <tr style="background: #f1f5f9;">
+          <th style="border: 1px solid #475569; padding: 5px 6px; width: 28px; text-align: center;">No</th>
+          <th style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Nama Tamu Undangan</th>
+          <th x-show="absensiConfig.showJabatan" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Jabatan</th>
+          <th x-show="absensiConfig.showGroup" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Instansi / Sub-Bagian</th>
+          <th x-show="absensiConfig.showKota" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Kota / Alamat</th>
+          <th x-show="absensiConfig.showParaf" style="border: 1px solid #475569; padding: 5px 8px; width: 95px; text-align: center;">Paraf / Cek</th>
+          <th x-show="absensiConfig.showNotes" style="border: 1px solid #475569; padding: 5px 8px; width: 110px; text-align: left;">Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <template x-for="(gst, idx) in absensiGuests()" :key="'pr-ab-' + gst.id">
+          <tr style="break-inside: avoid; page-break-inside: avoid;">
+            <td style="border: 1px solid #64748b; padding: 5px 6px; text-align: center;" x-text="idx + 1"></td>
+            <td style="border: 1px solid #64748b; padding: 5px 8px; font-weight: 600;" x-text="gst.name"></td>
+            <td x-show="absensiConfig.showJabatan" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.jabatan || '-'"></td>
+            <td x-show="absensiConfig.showGroup" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="plainGroupNameForGuest(gst) + (gst.subgroup ? ' · ' + gst.subgroup : '')"></td>
+            <td x-show="absensiConfig.showKota" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.delivery_address || gst.kota || '-'"></td>
+            <td x-show="absensiConfig.showParaf" style="border: 1px solid #64748b; padding: 5px 8px; font-size: 7.5pt; color: #64748b;" x-text="(idx + 1) + '.'"></td>
+            <td x-show="absensiConfig.showNotes" style="border: 1px solid #64748b; padding: 5px 8px;"></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
   </div>
 
 </body>
