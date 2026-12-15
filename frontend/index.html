@@ -2837,84 +2837,85 @@
                 x-for="(gst, sIdx) in (label103Pages()[label103Config.previewPage] || [])"
                 :key="'prev-slot-' + label103Config.previewPage + '-' + sIdx"
               >
-                <div
-                  role="button"
-                  tabindex="0"
-                  @click="onLabel103SlotClick(label103Config.previewPage, sIdx + 1)"
-                  class="rounded-lg p-2 text-left flex flex-col justify-between transition overflow-hidden cursor-pointer select-none"
-                  style="min-height: 98px;"
-                  :class="[
-                    gst ? 'bg-white shadow-xs' : 'bg-slate-200/60 text-slate-400',
-                    label103Config.showBorder ? 'border border-dashed border-slate-400' : 'border border-slate-200',
-                    label103Config.previewPage === 0 && label103Config.placementMode === 'MANUAL' && label103Config.manualSlots.indexOf(sIdx + 1) !== -1 ? 'ring-2 ring-emerald-500' : '',
-                    label103Config.previewPage === 0 && label103Config.placementMode === 'AUTO' && label103Config.startSlot === (sIdx + 1) ? 'ring-2 ring-emerald-500' : ''
-                  ]"
-                >
-                  <div class="flex items-center justify-between gap-1 w-full shrink-0" style="height: 16px;">
-                    <span class="font-bold text-slate-400" style="font-size: 10px; line-height: 1;" x-text="'#' + (sIdx + 1)"></span>
+                <div class="flex flex-col gap-1">
+                  <div
+                    role="button"
+                    tabindex="0"
+                    @click="onLabel103SlotClick(label103Config.previewPage, sIdx + 1)"
+                    class="rounded-lg px-2 py-1.5 text-left flex flex-col justify-center transition overflow-hidden cursor-pointer select-none"
+                    style="height: 96px;"
+                    :class="[
+                      gst ? 'bg-white shadow-xs' : 'bg-slate-200/60 text-slate-400',
+                      label103Config.showBorder ? 'border border-dashed border-slate-400' : 'border border-slate-200',
+                      label103Config.previewPage === 0 && label103Config.placementMode === 'MANUAL' && label103Config.manualSlots.indexOf(sIdx + 1) !== -1 ? 'ring-2 ring-emerald-500' : '',
+                      label103Config.previewPage === 0 && label103Config.placementMode === 'AUTO' && label103Config.startSlot === (sIdx + 1) ? 'ring-2 ring-emerald-500' : ''
+                    ]"
+                  >
                     <template x-if="gst">
-                      <span class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 rounded px-1" style="line-height: 1.3;">
+                      <div
+                        class="w-full h-full grid"
+                        style="grid-template-rows: 1fr auto 1fr;"
+                        :style="'text-align: ' + (label103Config.align === 'center' ? 'center' : 'left') + ';'"
+                      >
+                        <div
+                          class="flex flex-col justify-end min-w-0"
+                          :style="'padding-bottom: ' + (label103Config.topGap || 0) + 'px;'"
+                        >
+                          <div
+                            x-show="label103TopText(gst)"
+                            class="text-slate-500 leading-tight truncate"
+                            :style="'font-size: ' + ((label103Config.topSize || 7) * 1.15) + 'px;'"
+                            x-text="label103TopText(gst)"
+                          ></div>
+                        </div>
+                        <div
+                          class="text-slate-900 leading-tight line-clamp-2"
+                          :style="'font-size: ' + (guestLabel103FontPt(gst.id) * 1.15) + 'px; font-weight: ' + (label103Config.nameBold ? '700' : '400') + ';'"
+                          x-text="gst.name"
+                        ></div>
+                        <div
+                          class="flex flex-col justify-start min-w-0"
+                          :style="'padding-top: ' + (label103Config.bottomGap || 0) + 'px;'"
+                        >
+                          <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'pbl-' + sIdx + '-' + lIdx">
+                            <div
+                              class="leading-tight truncate"
+                              :class="line.bold ? 'font-semibold text-slate-700' : 'text-slate-600'"
+                              :style="'font-size: ' + ((label103Config.bottomSize || 7.5) * 1.15) + 'px;'"
+                              x-text="line.text"
+                            ></div>
+                          </template>
+                        </div>
+                      </div>
+                    </template>
+                    <template x-if="!gst">
+                      <div class="text-center italic my-auto" style="font-size: 10px;">
+                        Kosong
+                      </div>
+                    </template>
+                  </div>
+                  <div class="flex items-center justify-between px-1" style="height: 16px;">
+                    <span class="font-bold text-slate-400" style="font-size: 10px;" x-text="'#' + (sIdx + 1)"></span>
+                    <template x-if="gst">
+                      <span class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded px-1" style="line-height: 1.25;">
                         <button
                           type="button"
                           @click.stop="stepLabel103GuestFont(gst.id, -1)"
                           class="font-bold text-slate-700 hover:text-emerald-700 px-0.5 cursor-pointer"
-                          style="font-size: 10px;"
+                          style="font-size: 9.5px;"
                           title="Perkecil font kotak ini"
                         >A-</button>
-                        <span class="text-slate-500" style="font-size: 9px;" x-text="guestLabel103FontPt(gst.id) + 'pt'"></span>
+                        <span class="text-slate-500" style="font-size: 8.5px;" x-text="guestLabel103FontPt(gst.id) + 'pt'"></span>
                         <button
                           type="button"
                           @click.stop="stepLabel103GuestFont(gst.id, 1)"
                           class="font-bold text-slate-700 hover:text-emerald-700 px-0.5 cursor-pointer"
-                          style="font-size: 10px;"
+                          style="font-size: 9.5px;"
                           title="Perbesar font kotak ini"
                         >A+</button>
                       </span>
                     </template>
                   </div>
-                  <template x-if="gst">
-                    <div
-                      class="w-full flex-1 grid"
-                      style="grid-template-rows: 1fr auto 1fr;"
-                      :style="'text-align: ' + (label103Config.align === 'center' ? 'center' : 'left') + ';'"
-                    >
-                      <div
-                        class="flex flex-col justify-end min-w-0"
-                        :style="'padding-bottom: ' + (label103Config.topGap || 0) + 'px;'"
-                      >
-                        <div
-                          x-show="label103TopText(gst)"
-                          class="text-slate-500 leading-tight truncate"
-                          :style="'font-size: ' + ((label103Config.topSize || 7) * 1.15) + 'px;'"
-                          x-text="label103TopText(gst)"
-                        ></div>
-                      </div>
-                      <div
-                        class="text-slate-900 leading-tight line-clamp-2"
-                        :style="'font-size: ' + (guestLabel103FontPt(gst.id) * 1.15) + 'px; font-weight: ' + (label103Config.nameBold ? '700' : '400') + ';'"
-                        x-text="gst.name"
-                      ></div>
-                      <div
-                        class="flex flex-col justify-start min-w-0"
-                        :style="'padding-top: ' + (label103Config.bottomGap || 0) + 'px;'"
-                      >
-                        <template x-for="(line, lIdx) in label103BottomLines(gst)" :key="'pbl-' + sIdx + '-' + lIdx">
-                          <div
-                            class="leading-tight truncate"
-                            :class="line.bold ? 'font-semibold text-slate-700' : 'text-slate-600'"
-                            :style="'font-size: ' + ((label103Config.bottomSize || 7.5) * 1.15) + 'px;'"
-                            x-text="line.text"
-                          ></div>
-                        </template>
-                      </div>
-                    </div>
-                  </template>
-                  <template x-if="!gst">
-                    <div class="text-center italic my-auto" style="font-size: 10px;">
-                      Kosong
-                    </div>
-                  </template>
-                  <div class="shrink-0" style="height: 8px;"></div>
                 </div>
               </template>
             </div>
