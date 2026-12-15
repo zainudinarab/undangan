@@ -145,6 +145,7 @@
         group_name: '',
         old_subgroup: '',
         new_subgroup: '',
+        kota: '',
       },
       bulkForm: {
         group_id: '',
@@ -3244,6 +3245,7 @@
           group_name: grp.name,
           old_subgroup: subName,
           new_subgroup: subName,
+          kota: '',
         };
         this.renameSubgroupModalOpen = true;
       },
@@ -3252,20 +3254,23 @@
         if (this.renameSubgroupSaving) return;
         var f = this.renameSubgroupForm;
         var nextName = (f.new_subgroup || '').trim();
+        var nextKota = (f.kota || '').trim();
         if (!nextName) {
           this.notify('Nama sub-bagian baru tidak boleh kosong.', 'error');
           return;
         }
-        if (nextName === f.old_subgroup) {
+        if (nextName === f.old_subgroup && !nextKota) {
           this.renameSubgroupModalOpen = false;
           return;
         }
         this.renameSubgroupSaving = true;
         try {
-          var res = await api.renameSubgroup(f.group_id, f.old_subgroup, nextName);
+          var res = await api.renameSubgroup(f.group_id, f.old_subgroup, nextName, nextKota);
           this.guests = this.guests.map(function (g) {
             if (g.group_id === f.group_id && (g.subgroup || '').trim() === f.old_subgroup) {
-              return Object.assign({}, g, { subgroup: nextName });
+              var patch = { subgroup: nextName };
+              if (nextKota) patch.kota = nextKota;
+              return Object.assign({}, g, patch);
             }
             return g;
           });
@@ -3276,7 +3281,11 @@
           }
           this.renameSubgroupModalOpen = false;
           this.notify(
-            'Sub-bagian diubah menjadi "' + nextName + '" (' + (res && res.updated_count ? res.updated_count : 0) + ' tamu).',
+            'Sub-bagian diperbarui (' +
+              (res && res.updated_count ? res.updated_count : 0) +
+              ' tamu' +
+              (nextKota ? ', Kota: ' + nextKota : '') +
+              ').',
             'success'
           );
         } catch (err) {

@@ -4493,6 +4493,16 @@
         />
         <p class="text-[11px] text-slate-400 mt-1">Semua tamu di sub-bagian "<span x-text="renameSubgroupForm.old_subgroup"></span>" akan otomatis diperbarui.</p>
       </div>
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Kota / Kabupaten Massal (Opsional)</label>
+        <input
+          type="text"
+          x-model="renameSubgroupForm.kota"
+          placeholder="Kosongkan jika tidak ingin mengubah kota tamu"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none"
+        />
+        <p class="text-[11px] text-slate-400 mt-1">Jika diisi (mis. <strong>Bangil Pasuruan</strong>), semua tamu di sub-bagian ini otomatis terisi kota tersebut. Jika dikosongkan, kota lama tidak berubah.</p>
+      </div>
       <div class="flex items-center justify-end gap-2 pt-1">
         <button type="button" @click="renameSubgroupModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 cursor-pointer">Batal</button>
         <button

@@ -1299,6 +1299,7 @@ router.post('/guests/rename-subgroup', authMiddleware.requireOperator, async fun
     var groupId = String(body.group_id || '').trim();
     var oldSub = normalizeText(body.old_subgroup || '');
     var newSub = normalizeText(body.new_subgroup || '');
+    var nextKota = normalizeText(body.kota || '');
     if (!groupId || !oldSub || !newSub) {
       return res.status(400).json({
         success: false,
@@ -1311,7 +1312,9 @@ router.post('/guests/rename-subgroup', authMiddleware.requireOperator, async fun
     var nextGuests = guests.map(function (g) {
       if (g.group_id === groupId && normalizeText(g.subgroup || '') === oldSub) {
         updatedCount += 1;
-        return Object.assign({}, g, { subgroup: newSub });
+        var patch = { subgroup: newSub };
+        if (nextKota) patch.kota = nextKota;
+        return Object.assign({}, g, patch);
       }
       return g;
     });

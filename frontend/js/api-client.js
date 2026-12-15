@@ -188,13 +188,14 @@
         },
       });
     },
-    renameSubgroup: function (groupId, oldSubgroup, newSubgroup) {
+    renameSubgroup: function (groupId, oldSubgroup, newSubgroup, kota) {
       return request('/guests/rename-subgroup', {
         method: 'POST',
         body: {
           group_id: groupId,
           old_subgroup: oldSubgroup,
           new_subgroup: newSubgroup,
+          kota: kota || '',
         },
       });
     },

@@ -1886,10 +1886,11 @@
         };
       });
     },
-    renameSubgroup: async function (groupId, oldSubgroup, newSubgroup) {
+    renameSubgroup: async function (groupId, oldSubgroup, newSubgroup, kota) {
       var gId = String(groupId || '').trim();
       var oldSub = normalizeText(oldSubgroup || '');
       var newSub = normalizeText(newSubgroup || '');
+      var nextKota = normalizeText(kota || '');
       if (!gId || !oldSub || !newSub) {
         throw new Error('Group ID, nama sub-bagian lama, dan nama baru wajib diisi.');
       }
@@ -1913,7 +1914,9 @@
               var changed = false;
               for (var i = 0; i < list.length; i++) {
                 if (list[i].group_id === gId && normalizeText(list[i].subgroup || '') === oldSub) {
-                  list[i] = Object.assign({}, list[i], { subgroup: newSub });
+                  var patch = { subgroup: newSub };
+                  if (nextKota) patch.kota = nextKota;
+                  list[i] = Object.assign({}, list[i], patch);
                   updatedCount += 1;
                   changed = true;
                 }
@@ -1922,7 +1925,7 @@
             });
             return {
               touchedChunks: touched,
-              result: { updated_count: updatedCount, group_id: gId, old_subgroup: oldSub, new_subgroup: newSub },
+              result: { updated_count: updatedCount, group_id: gId, old_subgroup: oldSub, new_subgroup: newSub, kota: nextKota },
             };
           },
         };
