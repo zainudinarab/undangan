@@ -3851,17 +3851,20 @@
               if (shouldMarkPrinted && printedIds.length > 0 && typeof api.bulkUpdateGuestPrinted === 'function') {
                 try {
                   var batchNum = self.nextPrintBatchNumber();
-                  await api.bulkUpdateGuestPrinted(printedIds, true, batchNum);
-                  var idSet = {};
-                  printedIds.forEach(function (id) {
-                    idSet[id] = true;
-                  });
-                  self.guests = self.guests.map(function (g) {
-                    return idSet[g.id]
-                      ? Object.assign({}, g, { is_printed: true, print_batch: batchNum })
-                      : g;
-                  });
-                  self.notify(printedIds.length + ' tamu ditandai Tercetak (Kloter #' + batchNum + ').', 'success');
+                  var bulkRes = await api.bulkUpdateGuestPrinted(printedIds, true, batchNum);
+                  var updatedList = (bulkRes && Array.isArray(bulkRes.guests)) ? bulkRes.guests : [];
+                  if (updatedList.length > 0) {
+                    var updatedById = {};
+                    updatedList.forEach(function (u) {
+                      updatedById[u.id] = u;
+                    });
+                    self.guests = self.guests.map(function (g) {
+                      return updatedById[g.id] ? updatedById[g.id] : g;
+                    });
+                    self.notify(updatedList.length + ' tamu ditandai Tercetak (Kloter #' + batchNum + ').', 'success');
+                  } else {
+                    self.notify('Gagal menyimpan status tercetak ke database (0 tamu diperbarui).', 'error');
+                  }
                 } catch (err) {
                   self.notify(err.message || 'Gagal menandai status tercetak.', 'error');
                 }

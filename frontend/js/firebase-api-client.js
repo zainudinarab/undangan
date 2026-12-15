@@ -1790,14 +1790,30 @@
       var nowIso = printed ? new Date().toISOString() : '';
       return await runChunkMutation(function (meta) {
         var cid = meta.guest_chunks && meta.guest_chunks[id];
-        if (!cid) throw new Error('Tamu tidak ditemukan.');
+        var readCids = cid ? [cid] : (meta.chunk_ids || []).slice();
         return {
-          chunkIds: [cid],
+          chunkIds: readCids,
           apply: function (ctx) {
-            var list = ctx.chunksMap[cid].guests;
+            var targetCid = cid;
+            var list = targetCid && ctx.chunksMap[targetCid] ? ctx.chunksMap[targetCid].guests : [];
             var idx = list.findIndex(function (g) {
               return g.id === id;
             });
+            if (idx === -1) {
+              Object.keys(ctx.chunksMap).some(function (anyCid) {
+                var anyList = ctx.chunksMap[anyCid] ? ctx.chunksMap[anyCid].guests : [];
+                var foundIdx = anyList.findIndex(function (g) {
+                  return g.id === id;
+                });
+                if (foundIdx !== -1) {
+                  targetCid = anyCid;
+                  list = anyList;
+                  idx = foundIdx;
+                  return true;
+                }
+                return false;
+              });
+            }
             if (idx === -1) throw new Error('Tamu tidak ditemukan.');
             var updated = Object.assign({}, list[idx], {
               is_printed: printed,
@@ -1806,7 +1822,7 @@
             });
             list[idx] = updated;
             var touched = {};
-            touched[cid] = true;
+            touched[targetCid] = true;
             return { touchedChunks: touched, result: updated };
           },
         };
@@ -1821,13 +1837,17 @@
       return await runChunkMutation(function (meta) {
         var chunkMap = {};
         var idSet = {};
+        var missingMapping = false;
         ids.forEach(function (id) {
           var sId = String(id);
           idSet[sId] = true;
           var cid = meta.guest_chunks && meta.guest_chunks[sId];
           if (cid) chunkMap[cid] = true;
+          else missingMapping = true;
         });
-        var targetCids = Object.keys(chunkMap);
+        var targetCids = missingMapping || Object.keys(chunkMap).length === 0
+          ? (meta.chunk_ids || []).slice()
+          : Object.keys(chunkMap);
         if (targetCids.length === 0) {
           return {
             chunkIds: [],
@@ -1842,7 +1862,7 @@
             var touched = {};
             var updatedGuests = [];
             targetCids.forEach(function (cid) {
-              var list = ctx.chunksMap[cid].guests;
+              var list = ctx.chunksMap[cid] ? ctx.chunksMap[cid].guests : [];
               var changed = false;
               for (var i = 0; i < list.length; i++) {
                 if (idSet[list[i].id]) {
