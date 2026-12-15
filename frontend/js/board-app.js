@@ -1143,25 +1143,59 @@
 
       async saveActionEditGuest() {
         if (!this.actionGuest) return;
+        var target = this.actionGuest;
         var trimmed = (this.actionEditName || '').trim();
         if (!trimmed) {
           this.notify('Nama tamu tidak boleh kosong.', 'error');
           return;
         }
+        var nextSubgroup = (this.actionEditSubgroup || '').trim();
+        var nextJabatan = (this.actionEditJabatan || '').trim();
+        var nextKota = (this.actionEditKota || '').trim();
+        var prevSnapshot = {
+          name: target.name,
+          subgroup: target.subgroup || '',
+          jabatan: target.jabatan || '',
+          kota: target.kota || '',
+        };
+        var structureChanged =
+          prevSnapshot.subgroup !== nextSubgroup ||
+          prevSnapshot.kota !== nextKota ||
+          prevSnapshot.name !== trimmed;
+
+        // Optimistic update: langsung ubah di layar & tutup modal seketika
+        target.name = trimmed;
+        target.subgroup = nextSubgroup;
+        target.jabatan = nextJabatan;
+        target.kota = nextKota;
+        if (structureChanged) {
+          this.guests = this.guests.slice();
+        }
+        this.closeGuestActionModal();
+        this.notify('Data tamu "' + trimmed + '" disimpan.', 'success');
+
         try {
-          var updated = await api.updateGuest(this.actionGuest.id, {
+          var updated = await api.updateGuest(target.id, {
             name: trimmed,
-            subgroup: (this.actionEditSubgroup || '').trim(),
-            jabatan: (this.actionEditJabatan || '').trim(),
-            kota: (this.actionEditKota || '').trim(),
+            subgroup: nextSubgroup,
+            jabatan: nextJabatan,
+            kota: nextKota,
           });
-          this.guests = this.guests.map(function (g) {
-            return g.id === updated.id ? updated : g;
-          });
-          this.closeGuestActionModal();
-          this.notify('Data tamu "' + updated.name + '" berhasil diperbarui.', 'success');
+          target.name = updated.name;
+          target.subgroup = updated.subgroup || '';
+          target.jabatan = updated.jabatan || '';
+          target.kota = updated.kota || '';
+          target.updated_at = updated.updated_at;
+          target.updated_by = updated.updated_by;
         } catch (err) {
-          this.notify(err.message || 'Gagal memperbarui nama tamu.', 'error');
+          target.name = prevSnapshot.name;
+          target.subgroup = prevSnapshot.subgroup;
+          target.jabatan = prevSnapshot.jabatan;
+          target.kota = prevSnapshot.kota;
+          if (structureChanged) {
+            this.guests = this.guests.slice();
+          }
+          this.notify(err.message || 'Gagal memperbarui data tamu.', 'error');
         }
       },
 
