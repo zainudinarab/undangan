@@ -294,6 +294,19 @@
 
       async init() {
         var self = this;
+        if (this.$watch) {
+          this.$watch('activeView', function (val) {
+            if (self._skipRoutePush) return;
+            self.syncRouteForView(val, false);
+          });
+        }
+        if (global.addEventListener) {
+          global.addEventListener('popstate', function () {
+            if (!self.isAuthenticated) return;
+            var v = self.resolveRouteView();
+            self.navigateToView(v, true);
+          });
+        }
         api.onUnauthorized(function (fromUrlMode, reason) {
           self.handleSessionExpired(fromUrlMode, reason);
         });
@@ -309,6 +322,10 @@
             this.isAuthenticated = true;
             this.urlTokenError = '';
             await this.loadBoard();
+            var urlView = this.resolveRouteView();
+            if (urlView && urlView !== 'board') {
+              this.navigateToView(urlView, true);
+            }
           } catch (err) {
             api.clearUrlToken();
             this.currentUser = null;
@@ -336,6 +353,10 @@
           this.currentUser = me.user;
           this.isAuthenticated = true;
           await this.loadBoard();
+          var initialView = this.resolveRouteView();
+          if (initialView && initialView !== 'board') {
+            this.navigateToView(initialView, true);
+          }
         } catch (err) {
           api.setToken('');
           this.currentUser = null;
@@ -1658,6 +1679,80 @@
       },
 
       // Distribusi Undangan View Helpers
+      resolveRouteView() {
+        var allowed = [
+          'board',
+          'distribution',
+          'groups',
+          'users',
+          'trash',
+          'wa_template',
+          'import',
+          'overlaps',
+          'printed',
+          'absensi',
+          'label103',
+        ];
+        var hash = String((global.location && global.location.hash) || '')
+          .replace(/^#\/?/, '')
+          .trim()
+          .toLowerCase();
+        if (hash && allowed.indexOf(hash) !== -1) return hash;
+        var path = String((global.location && global.location.pathname) || '/')
+          .replace(/^\/+|\/+$/g, '')
+          .toLowerCase();
+        if (path && allowed.indexOf(path) !== -1) return path;
+        return 'board';
+      },
+
+      syncRouteForView(view, replace) {
+        if (!global.history || !global.location) return;
+        var targetPath = view && view !== 'board' ? '/' + view : '/';
+        var search = global.location.search || '';
+        var nextUrl = targetPath + search;
+        var currentUrl = (global.location.pathname || '/') + search;
+        if (currentUrl === nextUrl && !global.location.hash) return;
+        try {
+          if (replace) {
+            global.history.replaceState({ view: view || 'board' }, '', nextUrl);
+          } else {
+            global.history.pushState({ view: view || 'board' }, '', nextUrl);
+          }
+        } catch (e) {}
+      },
+
+      navigateToView(view, skipPush) {
+        var v = view || 'board';
+        this._skipRoutePush = Boolean(skipPush);
+        try {
+          if (v === 'label103' && this.openLabel103Modal) {
+            this.openLabel103Modal();
+          } else if (v === 'absensi' && this.openAbsensiView) {
+            this.openAbsensiView();
+          } else if (v === 'printed' && this.openPrintedView) {
+            this.openPrintedView();
+          } else if (v === 'overlaps' && this.openOverlapsView) {
+            this.openOverlapsView();
+          } else if (v === 'import' && this.openImportView) {
+            this.openImportView();
+          } else if (v === 'wa_template' && this.openWaTemplateView) {
+            this.openWaTemplateView();
+          } else if (v === 'distribution' && this.openDistributionView) {
+            this.openDistributionView();
+          } else if (v === 'groups' && this.openGroupsView) {
+            this.openGroupsView();
+          } else if (v === 'users' && this.openUsersView) {
+            this.openUsersView();
+          } else if (v === 'trash' && this.openTrashView) {
+            this.openTrashView();
+          } else {
+            this.setActiveView('board');
+          }
+        } finally {
+          this._skipRoutePush = false;
+        }
+      },
+
       setActiveView(view) {
         this.activeView = view;
         this.sidebarOpen = false;
@@ -3770,6 +3865,12 @@
         var cfg = this.label103Config;
         if (cfg.topMode === 'NONE') return '';
         if (cfg.topMode === 'DEFAULT') return 'Kepada Yth.';
+        if (cfg.topMode === 'YTH_BAPAK') return 'Kepada Yth. Bapak';
+        if (cfg.topMode === 'YTH_IBU') return 'Kepada Yth. Ibu';
+        if (cfg.topMode === 'YTH_BPK_IBU') return 'Kepada Yth. Bpk/Ibu';
+        if (cfg.topMode === 'BAPAK') return 'Bapak';
+        if (cfg.topMode === 'IBU') return 'Ibu';
+        if (cfg.topMode === 'BPK_IBU') return 'Bpk/Ibu';
         if (cfg.topMode === 'CUSTOM') return (cfg.topCustomText || '').trim();
         if (cfg.topMode === 'FIELD') return this.label103FieldValue(gst, cfg.topField);
         return '';
