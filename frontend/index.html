@@ -2466,6 +2466,47 @@
               </div>
             </div>
 
+            <!-- Simpan & Pilih Template Label (per Merk / Pengaturan) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <select
+                  x-model="label103SelectedTemplateId"
+                  @change="applySavedLabel103Template(label103SelectedTemplateId)"
+                  class="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none focus:border-emerald-500"
+                >
+                  <option value="">-- Pilih Template Tersimpan --</option>
+                  <template x-for="tpl in label103SavedTemplates" :key="'saved-tpl-' + tpl.id">
+                    <option :value="tpl.id" x-text="tpl.name"></option>
+                  </template>
+                </select>
+                <button
+                  type="button"
+                  x-show="label103SelectedTemplateId"
+                  @click="deleteSavedLabel103Template(label103SelectedTemplateId)"
+                  class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-semibold cursor-pointer shrink-0"
+                  title="Hapus template terpilih"
+                >
+                  Hapus
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  x-model="label103NewTemplateName"
+                  @keydown.enter.prevent="saveNewLabel103Template()"
+                  placeholder="Nama template (mis. Tom & Jerry 103)"
+                  class="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none focus:border-emerald-500"
+                />
+                <button
+                  type="button"
+                  @click="saveNewLabel103Template()"
+                  class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold cursor-pointer shrink-0"
+                >
+                  💾 Simpan
+                </button>
+              </div>
+            </div>
+
             <!-- Baris Atas -->
             <div class="space-y-1">
               <label class="block text-[11px] font-semibold text-slate-600">Baris Atas (di atas nama)</label>

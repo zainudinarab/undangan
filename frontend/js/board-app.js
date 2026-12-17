@@ -116,6 +116,9 @@
         bottomCustomText: 'di Tempat',
         showSubgroup: false,
       },
+      label103SavedTemplates: [],
+      label103SelectedTemplateId: '',
+      label103NewTemplateName: '',
       printedSessionFilter: 'ALL', // 'ALL' | 'sabtu_pagi' | 'sabtu_sore' | 'minggu_siang'
       printedStatusFilter: 'ALL', // 'ALL' | 'UNPRINTED' | 'PRINTED'
       printedBatchFilter: 'ALL', // 'ALL' | <batchNumberString>
@@ -1304,33 +1307,81 @@
         });
       },
 
-      async submitAddGuest() {
-        if (!this.guestForm.name.trim()) {
+      submitAddGuest() {
+        var name = String(this.guestForm.name || '').trim();
+        var groupId = this.guestForm.group_id;
+        if (!name) {
           this.notify('Nama tamu wajib diisi.', 'error');
           return;
         }
-        if (!this.guestForm.group_id) {
+        if (!groupId) {
           this.notify('Pilih instansi / kelompok tujuan terlebih dahulu.', 'error');
           return;
         }
-        try {
-          var created = await api.createGuest({
-            name: this.guestForm.name,
-            group_id: this.guestForm.group_id,
-            subgroup: this.guestForm.subgroup,
-            jabatan: this.guestForm.jabatan,
-            kota: this.guestForm.kota,
-          });
-          this.guests.push(created);
-          this.expandedGroups[created.group_id] = true;
-          if (created.subgroup) {
-            this.openSingleSubgroup(created.group_id, created.subgroup);
-          }
-          this.guestModalOpen = false;
-          this.notify('Tamu "' + created.name + '" berhasil ditambahkan.', 'success');
-        } catch (err) {
-          this.notify(err.message || 'Gagal menambahkan tamu.', 'error');
+        if (this.hasExactDuplicate()) {
+          this.notify('Tamu "' + name + '" sudah terdaftar di kelompok ini.', 'error');
+          return;
         }
+
+        var payload = {
+          name: name,
+          group_id: groupId,
+          subgroup: String(this.guestForm.subgroup || '').trim(),
+          jabatan: String(this.guestForm.jabatan || '').trim(),
+          kota: String(this.guestForm.kota || '').trim(),
+        };
+
+        var tempId = 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        var optimisticGuest = {
+          id: tempId,
+          name: payload.name,
+          group_id: payload.group_id,
+          subgroup: payload.subgroup,
+          jabatan: payload.jabatan,
+          kota: payload.kota,
+          status: 'BELUM_KONFIRMASI',
+          delivery_method: 'BELUM_DIATUR',
+          delivery_status: 'BELUM_DIKIRIM',
+          is_invited: true,
+          _syncing: true,
+        };
+
+        this.guests.push(optimisticGuest);
+        this.expandedGroups[optimisticGuest.group_id] = true;
+        if (optimisticGuest.subgroup) {
+          this.openSingleSubgroup(optimisticGuest.group_id, optimisticGuest.subgroup);
+        }
+        this.guestModalOpen = false;
+        this.notify('Tamu "' + optimisticGuest.name + '" ditambahkan (menyimpan...).', 'success');
+
+        var self = this;
+        api
+          .createGuest(payload)
+          .then(function (created) {
+            var idx = self.guests.findIndex(function (g) {
+              return g.id === tempId;
+            });
+            if (idx !== -1) {
+              self.guests.splice(idx, 1, created);
+            } else {
+              self.guests.push(created);
+            }
+            if (
+              self.label103Config &&
+              Array.isArray(self.label103Config.selectedIds)
+            ) {
+              var sIdx = self.label103Config.selectedIds.indexOf(tempId);
+              if (sIdx !== -1) {
+                self.label103Config.selectedIds.splice(sIdx, 1, created.id);
+              }
+            }
+          })
+          .catch(function (err) {
+            self.guests = self.guests.filter(function (g) {
+              return g.id !== tempId;
+            });
+            self.notify((err && err.message) || 'Gagal menyimpan tamu ke server.', 'error');
+          });
       },
 
       async moveExistingInsteadOfDuplicate(matchItem) {
@@ -3631,6 +3682,7 @@
       openLabel103Modal(defaultSource) {
         this.sidebarOpen = false;
         this.loadLabel103Template();
+        this.loadLabel103SavedTemplates();
         if (defaultSource) {
           this.label103Config.source = defaultSource;
           if (defaultSource === 'KIRIM_POS') {
@@ -3738,6 +3790,135 @@
           };
           global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
         } catch (e) {}
+      },
+
+      loadLabel103SavedTemplates() {
+        try {
+          var raw =
+            global.localStorage &&
+            global.localStorage.getItem('undanganku_label103_saved_templates');
+          if (!raw) {
+            this.label103SavedTemplates = [];
+            return;
+          }
+          var parsed = JSON.parse(raw);
+          this.label103SavedTemplates = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          this.label103SavedTemplates = [];
+        }
+      },
+
+      persistLabel103SavedTemplates() {
+        try {
+          if (!global.localStorage) return;
+          global.localStorage.setItem(
+            'undanganku_label103_saved_templates',
+            JSON.stringify(this.label103SavedTemplates || [])
+          );
+        } catch (e) {}
+      },
+
+      saveNewLabel103Template() {
+        var name = String(this.label103NewTemplateName || '').trim();
+        if (!name) {
+          this.notify('Masukkan nama template terlebih dahulu (mis. Tom & Jerry 103).', 'error');
+          return;
+        }
+        var cfg = this.label103Config;
+        var data = {
+          align: cfg.align,
+          nameSize: cfg.nameSize,
+          nameBold: cfg.nameBold,
+          topSize: cfg.topSize,
+          bottomSize: cfg.bottomSize,
+          topGap: cfg.topGap,
+          bottomGap: cfg.bottomGap,
+          cellPadY: cfg.cellPadY,
+          cellPadX: cfg.cellPadX,
+          fontFamily: cfg.fontFamily,
+          topMode: cfg.topMode,
+          topCustomText: cfg.topCustomText,
+          topField: cfg.topField,
+          bottomMode: cfg.bottomMode,
+          bottomCustomText: cfg.bottomCustomText,
+          showJabatan: cfg.showJabatan,
+          showSubgroup: cfg.showSubgroup,
+          showGroup: cfg.showGroup,
+          showKota: cfg.showKota,
+          showAddress: cfg.showAddress,
+          showBorder: cfg.showBorder,
+          paperSize: cfg.paperSize,
+          paperAlign: cfg.paperAlign,
+          offsetX: cfg.offsetX,
+          offsetY: cfg.offsetY,
+          cellWidth: cfg.cellWidth,
+          cellHeight: cfg.cellHeight,
+          colGap: cfg.colGap,
+          rowGap: cfg.rowGap,
+          topMargin: cfg.topMargin,
+          leftMargin: cfg.leftMargin,
+          manualRepeatAllPages: Boolean(cfg.manualRepeatAllPages),
+        };
+        var list = (this.label103SavedTemplates || []).slice();
+        var existingIdx = list.findIndex(function (t) {
+          return String(t.name || '').toLowerCase() === name.toLowerCase();
+        });
+        var tplId;
+        if (existingIdx !== -1) {
+          tplId = list[existingIdx].id;
+          list[existingIdx] = {
+            id: tplId,
+            name: name,
+            data: data,
+            updatedAt: new Date().toISOString(),
+          };
+        } else {
+          tplId = 'tpl_' + Date.now();
+          list.push({
+            id: tplId,
+            name: name,
+            data: data,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+        this.label103SavedTemplates = list;
+        this.label103SelectedTemplateId = tplId;
+        this.label103NewTemplateName = '';
+        this.persistLabel103SavedTemplates();
+        this.notify('Template "' + name + '" berhasil disimpan.', 'success');
+      },
+
+      applySavedLabel103Template(tplId) {
+        if (!tplId) return;
+        var found = (this.label103SavedTemplates || []).find(function (t) {
+          return t.id === tplId;
+        });
+        if (!found || !found.data) return;
+        var cfg = this.label103Config;
+        Object.keys(found.data).forEach(function (k) {
+          if (found.data[k] !== undefined) cfg[k] = found.data[k];
+        });
+        this.saveLabel103Template();
+        this.notify('Template "' + found.name + '" diterapkan.', 'success');
+      },
+
+      deleteSavedLabel103Template(tplId) {
+        if (!tplId) return;
+        var list = this.label103SavedTemplates || [];
+        var found = list.find(function (t) {
+          return t.id === tplId;
+        });
+        this.label103SavedTemplates = list.filter(function (t) {
+          return t.id !== tplId;
+        });
+        if (this.label103SelectedTemplateId === tplId) {
+          this.label103SelectedTemplateId = '';
+        }
+        this.persistLabel103SavedTemplates();
+        this.notify(
+          found ? 'Template "' + found.name + '" dihapus.' : 'Template dihapus.',
+          'success'
+        );
       },
 
       applyLabel103Preset(preset) {
