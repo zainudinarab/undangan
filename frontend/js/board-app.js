@@ -135,6 +135,8 @@
         showKota: false,
         showParaf: true,
         showNotes: false,
+        groupBy: 'NONE', // 'NONE' | 'GROUP' | 'SUBGROUP' | 'GROUP_SUBGROUP'
+        sortBy: 'NAME_ASC', // 'DEFAULT' | 'NAME_ASC' | 'NAME_DESC' | 'GROUP_NAME'
       },
       receiptOfficeId: '',
       bulkDeliveryModalOpen: false,
@@ -3366,17 +3368,94 @@
         }
 
         var q = this.normalize(cfg.search || '');
-        if (!q) return list;
-        return list.filter(function (g) {
-          var hay =
-            (g.name || '') +
-            ' ' +
-            (g.jabatan || '') +
-            ' ' +
-            (g.subgroup || '') +
-            ' ' +
-            self.plainGroupNameForGuest(g);
-          return self.normalize(hay).indexOf(q) !== -1;
+        if (q) {
+          list = list.filter(function (g) {
+            var hay =
+              (g.name || '') +
+              ' ' +
+              (g.jabatan || '') +
+              ' ' +
+              (g.subgroup || '') +
+              ' ' +
+              self.plainGroupNameForGuest(g);
+            return self.normalize(hay).indexOf(q) !== -1;
+          });
+        } else {
+          list = list.slice();
+        }
+
+        var sortBy = cfg.sortBy || 'DEFAULT';
+        var cmpStr = function (a, b) {
+          return String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' });
+        };
+
+        if (sortBy === 'NAME_ASC') {
+          list.sort(function (a, b) {
+            return cmpStr(a.name, b.name);
+          });
+        } else if (sortBy === 'NAME_DESC') {
+          list.sort(function (a, b) {
+            return cmpStr(b.name, a.name);
+          });
+        } else if (sortBy === 'GROUP_NAME') {
+          list.sort(function (a, b) {
+            var gCmp = cmpStr(self.plainGroupNameForGuest(a), self.plainGroupNameForGuest(b));
+            if (gCmp !== 0) return gCmp;
+            var sCmp = cmpStr(a.subgroup, b.subgroup);
+            if (sCmp !== 0) return sCmp;
+            return cmpStr(a.name, b.name);
+          });
+        }
+
+        return list;
+      },
+
+      absensiColspan() {
+        var cfg = this.absensiConfig || {};
+        return (
+          2 +
+          (cfg.showJabatan ? 1 : 0) +
+          (cfg.showGroup ? 1 : 0) +
+          (cfg.showSubgroup ? 1 : 0) +
+          (cfg.showKota ? 1 : 0) +
+          (cfg.showParaf ? 1 : 0) +
+          (cfg.showNotes ? 1 : 0)
+        );
+      },
+
+      absensiGroupedSections() {
+        var cfg = this.absensiConfig || {};
+        var list = this.absensiGuests();
+        var groupBy = cfg.groupBy || 'NONE';
+        if (groupBy === 'NONE') {
+          return [{ key: 'all', label: '', items: list }];
+        }
+
+        var self = this;
+        var map = {};
+        var order = [];
+        list.forEach(function (g) {
+          var grpName = self.plainGroupNameForGuest(g) || 'Tanpa Instansi';
+          var subName = (g.subgroup || '').trim() || 'Tanpa Sub-Instansi';
+          var label = grpName;
+          if (groupBy === 'SUBGROUP') {
+            label = subName;
+          } else if (groupBy === 'GROUP_SUBGROUP') {
+            label = (g.subgroup || '').trim() ? grpName + ' — ' + subName : grpName;
+          }
+          if (!map[label]) {
+            map[label] = { key: label, label: label, items: [] };
+            order.push(label);
+          }
+          map[label].items.push(g);
+        });
+
+        order.sort(function (a, b) {
+          return String(a).localeCompare(String(b), 'id', { sensitivity: 'base' });
+        });
+
+        return order.map(function (k) {
+          return map[k];
         });
       },
 

@@ -3032,7 +3032,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">Judul Tabel</label>
                 <input
@@ -3049,6 +3049,30 @@
                   :placeholder="absensiResolvedSubtitle() || 'Contoh: Bundel Undangan I'"
                   class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs outline-none focus:border-indigo-500"
                 />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kelompokkan Data</label>
+                <select
+                  x-model="absensiConfig.groupBy"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white outline-none focus:border-indigo-500"
+                >
+                  <option value="NONE">Tanpa Pengelompokan</option>
+                  <option value="GROUP">Per Instansi / Group</option>
+                  <option value="SUBGROUP">Per Sub-Instansi</option>
+                  <option value="GROUP_SUBGROUP">Per Instansi &amp; Sub-Instansi</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Urutkan Data</label>
+                <select
+                  x-model="absensiConfig.sortBy"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white outline-none focus:border-indigo-500"
+                >
+                  <option value="NAME_ASC">Urut Nama (A → Z)</option>
+                  <option value="NAME_DESC">Urut Nama (Z → A)</option>
+                  <option value="GROUP_NAME">Instansi → Sub → Nama</option>
+                  <option value="DEFAULT">Urutan Asli Data</option>
+                </select>
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ukuran Kertas</label>
@@ -3129,20 +3153,30 @@
                   <th x-show="absensiConfig.showNotes" class="border border-slate-300 px-2.5 py-2 w-32">Keterangan</th>
                 </tr>
               </thead>
-              <tbody>
-                <template x-for="(gst, idx) in absensiGuests()" :key="'ab-row-' + gst.id">
-                  <tr class="hover:bg-slate-50">
-                    <td class="border border-slate-300 px-2.5 py-2 text-center text-slate-500" x-text="idx + 1"></td>
-                    <td class="border border-slate-300 px-2.5 py-2 font-medium text-slate-900" x-text="gst.name"></td>
-                    <td x-show="absensiConfig.showJabatan" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.jabatan || '-'"></td>
-                    <td x-show="absensiConfig.showGroup" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="plainGroupNameForGuest(gst) || '-'"></td>
-                    <td x-show="absensiConfig.showSubgroup" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.subgroup || '-'"></td>
-                    <td x-show="absensiConfig.showKota" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.delivery_address || gst.kota || '-'"></td>
-                    <td x-show="absensiConfig.showParaf" class="border border-slate-300 px-2.5 py-2 text-slate-400 text-[10px]" x-text="(idx + 1) + '.'"></td>
-                    <td x-show="absensiConfig.showNotes" class="border border-slate-300 px-2.5 py-2"></td>
+              <template x-for="(sec, sIdx) in absensiGroupedSections()" :key="'ab-sec-' + sec.key">
+                <tbody>
+                  <tr x-show="sec.label" class="bg-indigo-50/90 text-indigo-950 font-bold">
+                    <td :colspan="absensiColspan()" class="border border-slate-300 px-3 py-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span x-text="sec.label"></span>
+                        <span class="text-[11px] font-semibold text-indigo-700" x-text="sec.items.length + ' orang'"></span>
+                      </div>
+                    </td>
                   </tr>
-                </template>
-              </tbody>
+                  <template x-for="(gst, idx) in sec.items" :key="'ab-row-' + gst.id">
+                    <tr class="hover:bg-slate-50">
+                      <td class="border border-slate-300 px-2.5 py-2 text-center text-slate-500" x-text="idx + 1"></td>
+                      <td class="border border-slate-300 px-2.5 py-2 font-medium text-slate-900" x-text="gst.name"></td>
+                      <td x-show="absensiConfig.showJabatan" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.jabatan || '-'"></td>
+                      <td x-show="absensiConfig.showGroup" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="plainGroupNameForGuest(gst) || '-'"></td>
+                      <td x-show="absensiConfig.showSubgroup" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.subgroup || '-'"></td>
+                      <td x-show="absensiConfig.showKota" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.delivery_address || gst.kota || '-'"></td>
+                      <td x-show="absensiConfig.showParaf" class="border border-slate-300 px-2.5 py-2 text-slate-400 text-[10px]" x-text="(idx + 1) + '.'"></td>
+                      <td x-show="absensiConfig.showNotes" class="border border-slate-300 px-2.5 py-2"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </template>
             </table>
           </div>
         </main>
@@ -4602,20 +4636,30 @@
           <th x-show="absensiConfig.showNotes" style="border: 1px solid #475569; padding: 5px 8px; width: 110px; text-align: left;">Keterangan</th>
         </tr>
       </thead>
-      <tbody>
-        <template x-for="(gst, idx) in absensiGuests()" :key="'pr-ab-' + gst.id">
-          <tr style="break-inside: avoid; page-break-inside: avoid;">
-            <td style="border: 1px solid #64748b; padding: 5px 6px; text-align: center;" x-text="idx + 1"></td>
-            <td style="border: 1px solid #64748b; padding: 5px 8px; font-weight: 600;" x-text="gst.name"></td>
-            <td x-show="absensiConfig.showJabatan" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.jabatan || '-'"></td>
-            <td x-show="absensiConfig.showGroup" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="plainGroupNameForGuest(gst) || '-'"></td>
-            <td x-show="absensiConfig.showSubgroup" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.subgroup || '-'"></td>
-            <td x-show="absensiConfig.showKota" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.delivery_address || gst.kota || '-'"></td>
-            <td x-show="absensiConfig.showParaf" style="border: 1px solid #64748b; padding: 5px 8px; font-size: 7.5pt; color: #64748b;" x-text="(idx + 1) + '.'"></td>
-            <td x-show="absensiConfig.showNotes" style="border: 1px solid #64748b; padding: 5px 8px;"></td>
+      <template x-for="(sec, sIdx) in absensiGroupedSections()" :key="'pr-sec-' + sec.key">
+        <tbody>
+          <tr x-show="sec.label" style="background: #e2e8f0; font-weight: 700; break-after: avoid; page-break-after: avoid;">
+            <td :colspan="absensiColspan()" style="border: 1px solid #475569; padding: 5px 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span x-text="sec.label"></span>
+                <span style="font-size: 8.5pt; color: #334155;" x-text="sec.items.length + ' orang'"></span>
+              </div>
+            </td>
           </tr>
-        </template>
-      </tbody>
+          <template x-for="(gst, idx) in sec.items" :key="'pr-ab-' + gst.id">
+            <tr style="break-inside: avoid; page-break-inside: avoid;">
+              <td style="border: 1px solid #64748b; padding: 5px 6px; text-align: center;" x-text="idx + 1"></td>
+              <td style="border: 1px solid #64748b; padding: 5px 8px; font-weight: 600;" x-text="gst.name"></td>
+              <td x-show="absensiConfig.showJabatan" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.jabatan || '-'"></td>
+              <td x-show="absensiConfig.showGroup" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="plainGroupNameForGuest(gst) || '-'"></td>
+              <td x-show="absensiConfig.showSubgroup" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.subgroup || '-'"></td>
+              <td x-show="absensiConfig.showKota" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.delivery_address || gst.kota || '-'"></td>
+              <td x-show="absensiConfig.showParaf" style="border: 1px solid #64748b; padding: 5px 8px; font-size: 7.5pt; color: #64748b;" x-text="(idx + 1) + '.'"></td>
+              <td x-show="absensiConfig.showNotes" style="border: 1px solid #64748b; padding: 5px 8px;"></td>
+            </tr>
+          </template>
+        </tbody>
+      </template>
     </table>
   </div>
 
