@@ -2885,9 +2885,20 @@
             <span x-show="label103Config.placementMode === 'AUTO'">
               Klik salah satu kotak di lembar pertama untuk menentukan <strong>posisi awal</strong> (saat ini mulai dari <strong>Kotak #<span x-text="label103Config.startSlot"></span></strong>), lalu semua tamu otomatis berurutan.
             </span>
-            <span x-show="label103Config.placementMode === 'MANUAL'">
-              Klik kotak mana saja (1–12) di lembar pertama untuk memilih posisi stiker yang ingin diisi (aktif: <strong x-text="label103Config.manualSlots.length"></strong> kotak — <span x-text="label103Config.manualSlots.join(', ') || 'belum ada'"></span>).
-            </span>
+            <div x-show="label103Config.placementMode === 'MANUAL'" class="space-y-1.5">
+              <div>
+                Klik kotak mana saja (1–12) di lembar pertama untuk memilih posisi stiker yang ingin diisi (aktif: <strong x-text="label103Config.manualSlots.length"></strong> kotak — <span x-text="label103Config.manualSlots.join(', ') || 'belum ada'"></span>).
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  x-model="label103Config.manualRepeatAllPages"
+                  @change="if (label103Config.previewPage >= label103Pages().length) label103Config.previewPage = Math.max(0, label103Pages().length - 1)"
+                  class="rounded border-slate-300 text-emerald-600"
+                />
+                <span>Terapkan pola kotak ini ke semua halaman (misal hanya 3 baris per lembar)</span>
+              </label>
+            </div>
           </div>
 
           <!-- Grid Preview 3x4 -->
@@ -2911,7 +2922,7 @@
                     :class="[
                       gst ? 'bg-white shadow-xs' : 'bg-slate-200/60 text-slate-400',
                       label103Config.showBorder ? 'border border-dashed border-slate-400' : 'border border-slate-200',
-                      label103Config.previewPage === 0 && label103Config.placementMode === 'MANUAL' && label103Config.manualSlots.indexOf(sIdx + 1) !== -1 ? 'ring-2 ring-emerald-500' : '',
+                      (label103Config.previewPage === 0 || label103Config.manualRepeatAllPages) && label103Config.placementMode === 'MANUAL' && label103Config.manualSlots.indexOf(sIdx + 1) !== -1 ? 'ring-2 ring-emerald-500' : '',
                       label103Config.previewPage === 0 && label103Config.placementMode === 'AUTO' && label103Config.startSlot === (sIdx + 1) ? 'ring-2 ring-emerald-500' : ''
                     ]"
                   >

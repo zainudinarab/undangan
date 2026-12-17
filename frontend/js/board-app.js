@@ -77,6 +77,7 @@
         placementMode: 'AUTO', // 'AUTO' | 'MANUAL'
         startSlot: 1,
         manualSlots: [],
+        manualRepeatAllPages: false,
         previewPage: 0,
         printMode: 'ALL', // 'ALL' | 'CURRENT_PAGE' | 'CALIBRATION'
         customFontSizes: {}, // { [guestId]: number (pt) }
@@ -4158,7 +4159,7 @@
       },
 
       onLabel103SlotClick(pageIdx, slotNum) {
-        if (pageIdx !== 0) return;
+        if (pageIdx !== 0 && !(this.label103Config.placementMode === 'MANUAL' && this.label103Config.manualRepeatAllPages)) return;
         if (this.label103Config.placementMode === 'MANUAL') {
           var idx = this.label103Config.manualSlots.indexOf(slotNum);
           if (idx === -1) {
@@ -4187,6 +4188,19 @@
             .sort(function (a, b) {
               return a - b;
             });
+          if (cfg.manualRepeatAllPages && activeSlots.length > 0) {
+            var pagesRepeat = [];
+            var cursor = 0;
+            while (cursor < list.length) {
+              var pageArr = [null, null, null, null, null, null, null, null, null, null, null, null];
+              for (var r = 0; r < activeSlots.length && cursor < list.length; r++) {
+                pageArr[activeSlots[r] - 1] = list[cursor];
+                cursor++;
+              }
+              pagesRepeat.push(pageArr);
+            }
+            return pagesRepeat;
+          }
           var firstPage = [null, null, null, null, null, null, null, null, null, null, null, null];
           var usedCount = 0;
           for (var s = 0; s < activeSlots.length && usedCount < list.length; s++) {
