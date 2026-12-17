@@ -105,6 +105,9 @@
         bottomSize: 7.5,
         topGap: 2,
         bottomGap: 2,
+        cellPadY: 1.5,
+        cellPadX: 1.5,
+        fontFamily: 'DEFAULT',
         topMode: 'DEFAULT', // 'NONE' | 'DEFAULT' | 'CUSTOM' | 'FIELD'
         topCustomText: 'Kepada Yth.',
         topField: 'jabatan', // 'jabatan' | 'subgroup' | 'group' | 'kota'
@@ -3566,6 +3569,9 @@
             'bottomSize',
             'topGap',
             'bottomGap',
+            'cellPadY',
+            'cellPadX',
+            'fontFamily',
             'topMode',
             'topCustomText',
             'topField',
@@ -3608,6 +3614,9 @@
             bottomSize: cfg.bottomSize,
             topGap: cfg.topGap,
             bottomGap: cfg.bottomGap,
+            cellPadY: cfg.cellPadY,
+            cellPadX: cfg.cellPadX,
+            fontFamily: cfg.fontFamily,
             topMode: cfg.topMode,
             topCustomText: cfg.topCustomText,
             topField: cfg.topField,
@@ -3693,13 +3702,48 @@
         );
       },
 
+      label103FontFamilyCss() {
+        var key = (this.label103Config && this.label103Config.fontFamily) || 'DEFAULT';
+        var map = {
+          DEFAULT: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
+          ARIAL: 'Arial, Helvetica, sans-serif',
+          TAHOMA: 'Tahoma, Geneva, Verdana, sans-serif',
+          INTER: "'Inter', 'Segoe UI', sans-serif",
+          TIMES: "'Times New Roman', Times, serif",
+          GEORGIA: "Georgia, 'Times New Roman', serif",
+          MERRIWEATHER: "'Merriweather', Georgia, serif",
+          ARIAL_NARROW: "'Arial Narrow', 'Roboto Condensed', Arial, sans-serif",
+          ROBOTO_CONDENSED: "'Roboto Condensed', 'Arial Narrow', sans-serif",
+          BARLOW_CONDENSED: "'Barlow Condensed', 'Arial Narrow', sans-serif",
+          OSWALD: "'Oswald', 'Arial Narrow', sans-serif",
+        };
+        return map[key] || map.DEFAULT;
+      },
+
       label103CellStyle(gst) {
         var cfg = this.label103Config;
         var cw = parseFloat(cfg.cellWidth) || 64;
         var ch = parseFloat(cfg.cellHeight) || 32;
+        var py = cfg.cellPadY !== undefined && cfg.cellPadY !== '' ? parseFloat(cfg.cellPadY) : 1.5;
+        var px = cfg.cellPadX !== undefined && cfg.cellPadX !== '' ? parseFloat(cfg.cellPadX) : 1.5;
+        if (isNaN(py) || py < 0) py = 0;
+        if (isNaN(px) || px < 0) px = 0;
         var border =
           gst && (gst._calibration || cfg.showBorder) ? ' border: 0.3mm dashed #94a3b8;' : '';
-        return 'width: ' + cw + 'mm; height: ' + ch + 'mm;' + border;
+        return (
+          'width: ' +
+          cw +
+          'mm; height: ' +
+          ch +
+          'mm; padding: ' +
+          py +
+          'mm ' +
+          px +
+          'mm; font-family: ' +
+          this.label103FontFamilyCss() +
+          ';' +
+          border
+        );
       },
 
       plainGroupNameForGuest(guest) {
@@ -3832,6 +3876,9 @@
         cfg.bottomSize = 7.5;
         cfg.topGap = 2;
         cfg.bottomGap = 2;
+        cfg.cellPadY = 1.5;
+        cfg.cellPadX = 1.5;
+        cfg.fontFamily = 'DEFAULT';
         cfg.topMode = 'DEFAULT';
         cfg.topCustomText = 'Kepada Yth.';
         cfg.topField = 'jabatan';

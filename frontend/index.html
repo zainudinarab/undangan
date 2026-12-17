@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UndanganKu — Manajemen Tamu Acara</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Inter:wght@400;600;700&family=Merriweather:wght@400;700&family=Oswald:wght@400;600;700&family=Roboto+Condensed:wght@400;600;700&display=swap" />
   <link rel="stylesheet" href="/css/app.css?v=20261207_14" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -43,7 +46,7 @@
         width: 64mm;
         height: 32mm;
         box-sizing: border-box;
-        padding: 2mm 3mm;
+        padding: 1.5mm 1.5mm;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -2574,6 +2577,32 @@
                   <option value="3xl">Nama Maksimal (14pt)</option>
                 </select>
               </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jenis Font Label</label>
+                <select
+                  x-model="label103Config.fontFamily"
+                  @change="saveLabel103Template()"
+                  class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                >
+                  <optgroup label="Formal Umum (Sans-Serif)">
+                    <option value="DEFAULT">Standar Sistem (Bersih)</option>
+                    <option value="ARIAL">Arial (Formal Klasik)</option>
+                    <option value="TAHOMA">Tahoma (Jelas &amp; Rapi)</option>
+                    <option value="INTER">Inter (Modern Formal)</option>
+                  </optgroup>
+                  <optgroup label="Resmi / Undangan (Serif)">
+                    <option value="TIMES">Times New Roman (Resmi)</option>
+                    <option value="GEORGIA">Georgia (Elegan)</option>
+                    <option value="MERRIWEATHER">Merriweather (Resmi Tegas)</option>
+                  </optgroup>
+                  <optgroup label="Besar tapi Ramping (Hemat Lebar)">
+                    <option value="ROBOTO_CONDENSED">Roboto Condensed (Besar &amp; Ramping)</option>
+                    <option value="BARLOW_CONDENSED">Barlow Condensed (Tegas &amp; Ramping)</option>
+                    <option value="OSWALD">Oswald (Tinggi, Besar &amp; Ramping)</option>
+                    <option value="ARIAL_NARROW">Arial Narrow (Ramping)</option>
+                  </optgroup>
+                </select>
+              </div>
               <div class="flex items-center gap-3">
                 <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
                   <input type="checkbox" x-model="label103Config.nameBold" @change="saveLabel103Template()" class="rounded border-slate-300 text-emerald-600" />
@@ -2642,6 +2671,30 @@
                   max="25"
                   step="1"
                   x-model.number="label103Config.bottomGap"
+                  @input="saveLabel103Template()"
+                  class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jarak Tepi Atas/Bawah (mm)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="8"
+                  step="0.5"
+                  x-model.number="label103Config.cellPadY"
+                  @input="saveLabel103Template()"
+                  class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jarak Tepi Kiri/Kanan (mm)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="8"
+                  step="0.5"
+                  x-model.number="label103Config.cellPadX"
                   @input="saveLabel103Template()"
                   class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] bg-white outline-none"
                 />
@@ -2847,8 +2900,8 @@
                     role="button"
                     tabindex="0"
                     @click="onLabel103SlotClick(label103Config.previewPage, sIdx + 1)"
-                    class="rounded-lg px-2 py-1.5 text-left flex flex-col justify-center transition overflow-hidden cursor-pointer select-none"
-                    style="height: 96px;"
+                    class="rounded-lg text-left flex flex-col justify-center transition overflow-hidden cursor-pointer select-none"
+                    :style="'height: 96px; font-family: ' + label103FontFamilyCss() + '; padding: ' + ((label103Config.cellPadY !== undefined && label103Config.cellPadY !== '' ? Number(label103Config.cellPadY) : 1.5) * 3) + 'px ' + ((label103Config.cellPadX !== undefined && label103Config.cellPadX !== '' ? Number(label103Config.cellPadX) : 1.5) * 3) + 'px;'"
                     :class="[
                       gst ? 'bg-white shadow-xs' : 'bg-slate-200/60 text-slate-400',
                       label103Config.showBorder ? 'border border-dashed border-slate-400' : 'border border-slate-200',
