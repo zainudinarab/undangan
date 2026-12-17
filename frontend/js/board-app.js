@@ -4073,7 +4073,7 @@
           }
           if (cfg.showGroup) {
             var grpName = this.plainGroupNameForGuest(gst);
-            if (grpName) lines.push({ text: grpName, bold: true });
+            if (grpName) lines.push({ text: grpName, bold: false });
           }
           if (cfg.showKota && gst.kota) {
             var k = String(gst.kota).trim();
