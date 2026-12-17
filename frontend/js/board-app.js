@@ -3825,20 +3825,23 @@
 
       stepLabel103GuestFont(guestId, delta) {
         if (!guestId) return;
-        var steps = [6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12, 13, 14];
         var current = this.guestLabel103FontPt(guestId);
-        var bestIdx = 0;
-        var bestDiff = 999;
-        for (var i = 0; i < steps.length; i++) {
-          var diff = Math.abs(steps[i] - current);
-          if (diff < bestDiff) {
-            bestDiff = diff;
-            bestIdx = i;
-          }
-        }
-        var nextIdx = Math.max(0, Math.min(steps.length - 1, bestIdx + delta));
+        var next = Math.round((current + delta * 0.1) * 10) / 10;
+        next = Math.max(5, Math.min(20, next));
         var nextMap = Object.assign({}, this.label103Config.customFontSizes || {});
-        nextMap[guestId] = steps[nextIdx];
+        nextMap[guestId] = next;
+        this.label103Config.customFontSizes = nextMap;
+        this.saveLabel103Template();
+      },
+
+      setLabel103GuestFont(guestId, rawVal) {
+        if (!guestId) return;
+        var num = parseFloat(rawVal);
+        if (isNaN(num)) return;
+        var next = Math.round(num * 10) / 10;
+        next = Math.max(5, Math.min(20, next));
+        var nextMap = Object.assign({}, this.label103Config.customFontSizes || {});
+        nextMap[guestId] = next;
         this.label103Config.customFontSizes = nextMap;
         this.saveLabel103Template();
       },
