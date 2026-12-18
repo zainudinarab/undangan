@@ -1669,74 +1669,111 @@
       var targetGroupId = String((payload && payload.group_id) || '');
       var targetSession = String((payload && payload.target_session) || '');
 
-      return await runChunkMutation(function (meta) {
-        var cid = meta.guest_chunks && meta.guest_chunks[id];
-        if (!cid) throw new Error('Tamu tidak ditemukan.');
-        return {
-          chunkIds: [cid],
-          apply: function (ctx) {
-            var groups = (ctx.meta.groups || []).slice();
-            var list = ctx.chunksMap[cid] ? ctx.chunksMap[cid].guests : [];
-            var idx = list.findIndex(function (g) {
-              return g.id === id;
-            });
-            if (idx === -1) throw new Error('Tamu tidak ditemukan.');
-            var current = list[idx];
-            var oldGroup = groups.find(function (g) {
-              return g.id === current.group_id;
-            });
-
-            var targetGroup = null;
-            var groupsChanged = false;
-            if (targetGroupId) {
-              targetGroup = groups.find(function (g) {
-                return g.id === targetGroupId;
+      var runMoveTx = async function (forcedCid) {
+        return await runChunkMutation(function (meta) {
+          var cid = forcedCid || (meta.guest_chunks && meta.guest_chunks[id]);
+          if (!cid) {
+            var errMissing = new Error('__GUEST_CHUNK_MISSING__');
+            errMissing.code = 'GUEST_CHUNK_MISSING';
+            throw errMissing;
+          }
+          return {
+            chunkIds: [cid],
+            apply: function (ctx) {
+              var groups = (ctx.meta.groups || []).slice();
+              var list = ctx.chunksMap[cid] ? ctx.chunksMap[cid].guests : [];
+              var idx = list.findIndex(function (g) {
+                return g.id === id;
               });
-              if (!targetGroup) throw new Error('Kelompok tujuan tidak ditemukan.');
-            } else if (targetSession) {
-              if (VALID_SESSIONS.indexOf(targetSession) === -1) throw new Error('Sesi tujuan tidak valid.');
-              var desiredName = oldGroup ? oldGroup.name : 'Tamu Pindahan';
-              targetGroup = groups.find(function (g) {
-                return g.session === targetSession && normalizeKey(g.name) === normalizeKey(desiredName);
-              });
-              if (!targetGroup) {
-                targetGroup = {
-                  id: generateId('grp'),
-                  name: desiredName,
-                  session: targetSession,
-                  office_address: oldGroup ? oldGroup.office_address || '' : '',
-                  office_pic: oldGroup ? oldGroup.office_pic || '' : '',
-                };
-                groups.push(targetGroup);
-                groupsChanged = true;
+              if (idx === -1) {
+                var errStale = new Error('__GUEST_CHUNK_MISSING__');
+                errStale.code = 'GUEST_CHUNK_MISSING';
+                throw errStale;
               }
-            } else {
-              throw new Error('Pilih kelompok atau sesi tujuan pemindahan.');
-            }
+              var current = list[idx];
+              var oldGroup = groups.find(function (g) {
+                return g.id === current.group_id;
+              });
 
-            var hasSubgroup = payload && payload.subgroup !== undefined;
-            var targetSubgroup = hasSubgroup ? normalizeText(payload.subgroup) : '';
-            var updated = Object.assign({}, current, {
-              group_id: targetGroup.id,
-              subgroup: hasSubgroup && (targetSubgroup || targetGroupId) ? targetSubgroup : current.subgroup || '',
-              updated_at: new Date().toISOString(),
-              updated_by: actor.nama,
-            });
-            list[idx] = updated;
-            var touched = {};
-            touched[cid] = true;
-            return {
-              groups: groupsChanged ? groups : ctx.meta.groups,
-              touchedChunks: touched,
-              result: {
-                guest: updated,
-                newGroupName: targetGroup.name,
-                groups: groupsChanged ? groups : null,
-              },
-            };
-          },
-        };
-      });
+              var targetGroup = null;
+              var groupsChanged = false;
+              if (targetGroupId) {
+                targetGroup = groups.find(function (g) {
+                  return g.id === targetGroupId;
+                });
+                if (!targetGroup) throw new Error('Kelompok tujuan tidak ditemukan.');
+              } else if (targetSession) {
+                if (VALID_SESSIONS.indexOf(targetSession) === -1) throw new Error('Sesi tujuan tidak valid.');
+                var desiredName = oldGroup ? oldGroup.name : 'Tamu Pindahan';
+                targetGroup = groups.find(function (g) {
+                  return g.session === targetSession && normalizeKey(g.name) === normalizeKey(desiredName);
+                });
+                if (!targetGroup) {
+                  targetGroup = {
+                    id: generateId('grp'),
+                    name: desiredName,
+                    session: targetSession,
+                    office_address: oldGroup ? oldGroup.office_address || '' : '',
+                    office_pic: oldGroup ? oldGroup.office_pic || '' : '',
+                  };
+                  groups.push(targetGroup);
+                  groupsChanged = true;
+                }
+              } else {
+                throw new Error('Pilih kelompok atau sesi tujuan pemindahan.');
+              }
+
+              var hasSubgroup = payload && payload.subgroup !== undefined;
+              var targetSubgroup = hasSubgroup ? normalizeText(payload.subgroup) : '';
+              var updated = Object.assign({}, current, {
+                group_id: targetGroup.id,
+                subgroup: hasSubgroup && (targetSubgroup || targetGroupId) ? targetSubgroup : current.subgroup || '',
+                updated_at: new Date().toISOString(),
+                updated_by: actor.nama,
+              });
+              list[idx] = updated;
+              var touched = {};
+              touched[cid] = true;
+              return {
+                groups: groupsChanged ? groups : ctx.meta.groups,
+                touchedChunks: touched,
+                result: {
+                  guest: updated,
+                  newGroupName: targetGroup.name,
+                  groups: groupsChanged ? groups : null,
+                },
+              };
+            },
+          };
+        });
+      };
+
+      try {
+        return await runMoveTx(null);
+      } catch (err) {
+        if (!err || err.code !== 'GUEST_CHUNK_MISSING') throw err;
+        var metaSnap = await db.collection(BOARD_CHUNKS_COLLECTION).doc(META_DOC_ID).get();
+        var metaData = metaSnap.exists ? metaSnap.data() : null;
+        var allCids = metaData && Array.isArray(metaData.chunk_ids) ? metaData.chunk_ids : [];
+        var foundCid = null;
+        if (allCids.length > 0) {
+          var snaps = await Promise.all(
+            allCids.map(function (c) {
+              return db.collection(BOARD_CHUNKS_COLLECTION).doc(c).get();
+            })
+          );
+          for (var sIdx = 0; sIdx < snaps.length; sIdx++) {
+            var sData = snaps[sIdx].exists ? snaps[sIdx].data() : null;
+            var sGuests = sData && Array.isArray(sData.guests) ? sData.guests : [];
+            if (sGuests.some(function (g) { return g && g.id === id; })) {
+              foundCid = allCids[sIdx];
+              break;
+            }
+          }
+        }
+        if (!foundCid) throw new Error('Tamu tidak ditemukan.');
+        return await runMoveTx(foundCid);
+      }
     },
     updateGuestStatus: async function (id, status) {
       return await runChunkMutation(function (meta) {
