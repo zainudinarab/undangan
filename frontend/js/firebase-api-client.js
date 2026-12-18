@@ -1325,10 +1325,25 @@
         });
       }
 
+      var rawGuests = flattenChunksGuests(meta, nextChunks);
+      var seenIds = {};
+      var dedupGuests = [];
+      var hasDuplicateIds = false;
+      rawGuests.forEach(function (g) {
+        if (!g || !g.id) return;
+        if (seenIds[g.id]) {
+          hasDuplicateIds = true;
+          return;
+        }
+        seenIds[g.id] = true;
+        dedupGuests.push(g);
+      });
+
       return {
         sessions: cfg.SESSIONS,
         groups: meta.groups || [],
-        guests: flattenChunksGuests(meta, nextChunks),
+        guests: dedupGuests,
+        has_duplicate_ids: hasDuplicateIds,
         trash_count: Number(meta.trash_count || 0),
       };
     },
@@ -2571,9 +2586,10 @@
       var seedGroups = Array.isArray(seed.groups) ? seed.groups : [];
       var seedGuests = Array.isArray(seed.guests) ? seed.guests : [];
 
-      return await runChunkMutation(function () {
+      return await runChunkMutation(function (meta) {
+        var allCids = Array.isArray(meta.chunk_ids) ? meta.chunk_ids.slice() : [];
         return {
-          chunkIds: [],
+          chunkIds: allCids,
           includeTrash: true,
           apply: function (ctx) {
             var groups = (ctx.meta.groups || []).slice();
@@ -2581,7 +2597,33 @@
             groups.forEach(function (g) {
               if (g && g.id) existingGroupIds[g.id] = true;
             });
-            var existingGuestIds = Object.assign({}, ctx.meta.guest_chunks || {});
+
+            var touched = {};
+            var seenInChunks = {};
+            var dedupRemoved = 0;
+            allCids.forEach(function (cid) {
+              var list = ctx.chunksMap[cid] && Array.isArray(ctx.chunksMap[cid].guests)
+                ? ctx.chunksMap[cid].guests
+                : [];
+              var cleaned = [];
+              var changed = false;
+              list.forEach(function (g) {
+                if (!g || !g.id) return;
+                if (seenInChunks[g.id]) {
+                  dedupRemoved += 1;
+                  changed = true;
+                  return;
+                }
+                seenInChunks[g.id] = true;
+                cleaned.push(g);
+              });
+              if (changed) {
+                ctx.chunksMap[cid].guests = cleaned;
+                touched[cid] = true;
+              }
+            });
+
+            var existingGuestIds = Object.assign({}, ctx.meta.guest_chunks || {}, seenInChunks);
             ctx.trashGuests.forEach(function (g) {
               if (g && g.id) existingGuestIds[g.id] = true;
             });
@@ -2600,10 +2642,10 @@
               if (!gst || !gst.id || existingGuestIds[gst.id]) return;
               var isNewBatchGuest = /^kel_(2[1-9]|[3-4]\d)$/.test(String(gst.id));
               if (!newlyAddedGroupIds[gst.group_id] && !isNewBatchGuest) return;
+              existingGuestIds[gst.id] = true;
               toAdd.push(gst);
             });
 
-            var touched = {};
             var seq = Number(ctx.meta.next_seq || (ctx.meta.chunk_ids ? ctx.meta.chunk_ids.length : 0));
             for (var i = 0; i < toAdd.length; i += MAX_GUESTS_PER_CHUNK) {
               var cid = 'chk_' + String(seq);
@@ -2619,7 +2661,11 @@
             return {
               groups: groups,
               touchedChunks: touched,
-              result: { added_groups: addedGroups, added_guests: toAdd.length },
+              result: {
+                added_groups: addedGroups,
+                added_guests: toAdd.length,
+                dedup_removed: dedupRemoved,
+              },
             };
           },
         };

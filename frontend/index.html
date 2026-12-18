@@ -860,7 +860,7 @@
 
                     <template x-if="!sec.name || isSubgroupExpanded(grp.id, sec.name)">
                       <div class="divide-y divide-slate-100 bg-white rounded-b-xl">
-                      <template x-for="(gst, idx) in visibleSectionItems(grp.id, sec)" :key="gst.id">
+                      <template x-for="(gst, idx) in visibleSectionItems(grp.id, sec)" :key="gst.id + '-' + idx">
                         <div
                           @click="multiSelectMode ? toggleGuestSelection(gst.id) : null"
                           class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50/80"
