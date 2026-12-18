@@ -2551,7 +2551,8 @@
             var toAdd = [];
             seedGuests.forEach(function (gst) {
               if (!gst || !gst.id || existingGuestIds[gst.id]) return;
-              if (!newlyAddedGroupIds[gst.group_id]) return;
+              var isNewBatchGuest = /^kel_(2[1-9]|[3-4]\d)$/.test(String(gst.id));
+              if (!newlyAddedGroupIds[gst.group_id] && !isNewBatchGuest) return;
               toAdd.push(gst);
             });
 

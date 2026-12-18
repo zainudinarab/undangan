@@ -528,16 +528,15 @@
             missingGroupIds[g.id] = true;
           }
         });
-        if (Object.keys(missingGroupIds).length === 0) {
-          return 0;
-        }
         var gstIds = {};
         this.guests.forEach(function (g) {
           gstIds[g.id] = true;
         });
         var pending = 0;
         seed.guests.forEach(function (g) {
-          if (g && missingGroupIds[g.group_id] && !gstIds[g.id]) {
+          if (!g || !g.id || gstIds[g.id]) return;
+          var isNewBatchGuest = /^kel_(2[1-9]|[3-4]\d)$/.test(String(g.id));
+          if (missingGroupIds[g.group_id] || isNewBatchGuest) {
             pending += 1;
           }
         });
@@ -582,12 +581,14 @@
               self.expandedGroups[g.id] = true;
             });
           }
-          this.notify(
-            'Data grup baru berhasil dimasukkan (' +
-              (res && res.added_guests ? res.added_guests : 0) +
-              ' tamu baru).',
-            'success'
-          );
+          if (res && (res.added_guests > 0 || res.added_groups > 0)) {
+            this.notify(
+              'Data grup/tamu baru berhasil dimasukkan (' +
+                (res.added_guests || 0) +
+                ' tamu baru).',
+              'success'
+            );
+          }
         } catch (err) {
           this.notify(err.message || 'Gagal memasukkan data baru ke Firebase.', 'error');
         } finally {
