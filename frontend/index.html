@@ -3229,6 +3229,10 @@
                   <span>Kolom Sub-Instansi</span>
                 </label>
                 <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" x-model="absensiConfig.showSession" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Kolom Sesi</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
                   <input type="checkbox" x-model="absensiConfig.showKota" class="rounded border-slate-300 text-indigo-600" />
                   <span>Kolom Kota/Alamat</span>
                 </label>
@@ -3271,6 +3275,7 @@
                   <th x-show="absensiConfig.showJabatan" class="border border-slate-300 px-2.5 py-2">Jabatan</th>
                   <th x-show="absensiConfig.showGroup" class="border border-slate-300 px-2.5 py-2">Instansi</th>
                   <th x-show="absensiConfig.showSubgroup" class="border border-slate-300 px-2.5 py-2">Sub-Instansi</th>
+                  <th x-show="absensiConfig.showSession" class="border border-slate-300 px-2.5 py-2">Sesi</th>
                   <th x-show="absensiConfig.showKota" class="border border-slate-300 px-2.5 py-2">Kota / Alamat</th>
                   <th x-show="absensiConfig.showParaf" class="border border-slate-300 px-2.5 py-2 w-28 text-center">Paraf / Cek</th>
                   <th x-show="absensiConfig.showNotes" class="border border-slate-300 px-2.5 py-2 w-32">Keterangan</th>
@@ -3293,6 +3298,7 @@
                       <td x-show="absensiConfig.showJabatan" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.jabatan || '-'"></td>
                       <td x-show="absensiConfig.showGroup" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="plainGroupNameForGuest(gst) || '-'"></td>
                       <td x-show="absensiConfig.showSubgroup" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.subgroup || '-'"></td>
+                      <td x-show="absensiConfig.showSession" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="sessionLabelForGuest(gst) || '-'"></td>
                       <td x-show="absensiConfig.showKota" class="border border-slate-300 px-2.5 py-2 text-slate-700" x-text="gst.delivery_address || gst.kota || '-'"></td>
                       <td x-show="absensiConfig.showParaf" class="border border-slate-300 px-2.5 py-2 text-slate-400 text-[10px]" x-text="(idx + 1) + '.'"></td>
                       <td x-show="absensiConfig.showNotes" class="border border-slate-300 px-2.5 py-2"></td>
@@ -4754,6 +4760,7 @@
           <th x-show="absensiConfig.showJabatan" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Jabatan</th>
           <th x-show="absensiConfig.showGroup" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Instansi</th>
           <th x-show="absensiConfig.showSubgroup" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Sub-Instansi</th>
+          <th x-show="absensiConfig.showSession" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Sesi</th>
           <th x-show="absensiConfig.showKota" style="border: 1px solid #475569; padding: 5px 8px; text-align: left;">Kota / Alamat</th>
           <th x-show="absensiConfig.showParaf" style="border: 1px solid #475569; padding: 5px 8px; width: 95px; text-align: center;">Paraf / Cek</th>
           <th x-show="absensiConfig.showNotes" style="border: 1px solid #475569; padding: 5px 8px; width: 110px; text-align: left;">Keterangan</th>
@@ -4776,6 +4783,7 @@
               <td x-show="absensiConfig.showJabatan" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.jabatan || '-'"></td>
               <td x-show="absensiConfig.showGroup" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="plainGroupNameForGuest(gst) || '-'"></td>
               <td x-show="absensiConfig.showSubgroup" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.subgroup || '-'"></td>
+              <td x-show="absensiConfig.showSession" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="sessionLabelForGuest(gst) || '-'"></td>
               <td x-show="absensiConfig.showKota" style="border: 1px solid #64748b; padding: 5px 8px;" x-text="gst.delivery_address || gst.kota || '-'"></td>
               <td x-show="absensiConfig.showParaf" style="border: 1px solid #64748b; padding: 5px 8px; font-size: 7.5pt; color: #64748b;" x-text="(idx + 1) + '.'"></td>
               <td x-show="absensiConfig.showNotes" style="border: 1px solid #64748b; padding: 5px 8px;"></td>

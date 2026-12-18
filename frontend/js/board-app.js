@@ -84,6 +84,7 @@
         showJabatan: true,
         showGroup: true,
         showSubgroup: true,
+        showSession: false,
         showKota: false,
         showAddress: false,
         showBorder: true,
@@ -139,6 +140,7 @@
         showJabatan: true,
         showGroup: true,
         showSubgroup: true,
+        showSession: false,
         showKota: false,
         showParaf: true,
         showNotes: false,
@@ -3560,6 +3562,15 @@
         return list;
       },
 
+      sessionLabelForGuest(guest) {
+        if (!guest) return '';
+        var grp = (this.groups || []).find(function (g) {
+          return g.id === guest.group_id;
+        });
+        if (!grp || !grp.session) return '';
+        return this.sessionLabel ? this.sessionLabel(grp.session) : grp.session;
+      },
+
       absensiColspan() {
         var cfg = this.absensiConfig || {};
         return (
@@ -3567,6 +3578,7 @@
           (cfg.showJabatan ? 1 : 0) +
           (cfg.showGroup ? 1 : 0) +
           (cfg.showSubgroup ? 1 : 0) +
+          (cfg.showSession ? 1 : 0) +
           (cfg.showKota ? 1 : 0) +
           (cfg.showParaf ? 1 : 0) +
           (cfg.showNotes ? 1 : 0)
