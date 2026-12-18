@@ -408,7 +408,7 @@ function buildExtraGuests() {
     guests.push(g);
   });
 
-  // 8. KELUARGA — MINGGU SIANG (20)
+  // 8. KELUARGA — MINGGU SIANG (46)
   var kelNote = 'Data Keluarga (Minggu Siang)';
   var kelRows = [
     ["Kek, H. Syafi'i", 'Munib sekalian', ''],
@@ -431,6 +431,32 @@ function buildExtraGuests() {
     ["Keluarga Nyai Masri'ah", 'Muhammad Roqib (sekalian)', ''],
     ['Keluarga KH. Sarbini', 'Nur Diana (sekalian)', ''],
     ['PP. Salafiyah', 'Nyai Hj. Chilyah Choiron', 'Bangil Pasuruan'],
+    ['Brangkal', 'Bapak H. Sirojur Munir (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Ibu Titik Zainun Nasikhah (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Bapak Agus Lukman Hakim (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Ibu Indiyati Qomariah (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Bapak Mankin (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Bapak Djazuli Mahbob (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Bapak Rochmat (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Ibu Hj. Alfiyah', 'Brangkal'],
+    ['Brangkal', 'Ibu Mariyam (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Ibu Lina', 'Brangkal'],
+    ['Brangkal', 'Ibu Riska (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Ibu Hj. Fatimah', 'Brangkal'],
+    ['Brangkal', 'Bapak H. Lukman (Sekalian)', 'Brangkal'],
+    ['Brangkal', 'Bapak H. Nasik', 'Brangkal'],
+    ['Malang', 'Bapak Najib (Sekalian)', 'Malang'],
+    ['Malang', 'Ibu Hj. Zulfa (Istrinya KH. Mad)', 'Malang'],
+    ['Semelo', 'Ibu Hj. Sholikhah', 'Semelo'],
+    ['Keboan', 'Ibu Hj. Fatimatul Fahimah (Sekalian)', 'Keboan'],
+    ['Keboan', 'Bapak Sholihuddin (Sekalian)', 'Keboan'],
+    ['Keboan', 'Bapak H. Nasir (Sekalian)', 'Keboan'],
+    ['Keboan', 'Ibu Hj. Siti Mahmudah', 'Keboan'],
+    ['Mojoagung', 'Bapak Muhayat (Sekalian)', 'Mojoagung'],
+    ['Mojoagung', 'Bapak Rudi (Sekalian)', 'Mojoagung'],
+    ['Brangkal', 'Bapak Bustanul Arifin', 'Brangkal'],
+    ['Brangkal', 'Bapak Imam Fathur Rozi', 'Brangkal'],
+    ['Brangkal', 'Bapak Luthfi', 'Brangkal'],
   ];
   kelRows.forEach(function (item, idx) {
     var num = String(idx + 1).padStart(2, '0');
