@@ -227,6 +227,7 @@
       guestActionModalOpen: false,
       actionGuest: null,
       actionGuestMode: 'menu',
+      movingGuest: false,
       actionEditName: '',
       actionEditSubgroup: '',
       actionEditJabatan: '',
@@ -1095,6 +1096,8 @@
       },
 
       async moveGuestToSession(guestId, targetSession, targetSubgroup) {
+        if (!guestId || this.movingGuest) return;
+        this.movingGuest = true;
         try {
           var payload = { target_session: targetSession };
           if (targetSubgroup && targetSubgroup.trim()) {
@@ -1121,6 +1124,8 @@
           );
         } catch (err) {
           this.notify(err.message || 'Gagal memindahkan sesi tamu.', 'error');
+        } finally {
+          this.movingGuest = false;
         }
       },
 

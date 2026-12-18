@@ -64,7 +64,7 @@
     x-cloak
     x-show="toast.show"
     x-transition
-    class="fixed top-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-medium shadow-lg border no-print"
+    class="fixed top-4 right-4 z-[90] max-w-sm rounded-xl px-4 py-3 text-sm font-medium shadow-lg border no-print"
     :class="toast.type === 'error' ? 'bg-red-50 text-red-800 border-red-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'"
   >
     <span x-text="toast.message"></span>
@@ -4008,13 +4008,13 @@
             <template x-for="ses in sessions" :key="'qses-' + ses.id">
               <button
                 type="button"
-                :disabled="actionGuest && sessionOfGuest(actionGuest) === ses.id"
-                @click="moveGuestToSession(actionGuest.id, ses.id, moveSubgroupInput)"
-                class="px-2 py-2 rounded-xl border text-xs font-semibold text-center transition cursor-pointer disabled:cursor-default"
+                :disabled="movingGuest || (actionGuest && sessionOfGuest(actionGuest) === ses.id)"
+                @click="actionGuest && moveGuestToSession(actionGuest.id, ses.id, moveSubgroupInput)"
+                class="px-2 py-2 rounded-xl border text-xs font-semibold text-center transition cursor-pointer disabled:cursor-default disabled:opacity-70"
                 :class="actionGuest && sessionOfGuest(actionGuest) === ses.id ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100'"
               >
-                <span x-text="ses.label"></span>
-                <span x-show="actionGuest && sessionOfGuest(actionGuest) === ses.id" class="block text-[9px] opacity-90">saat ini</span>
+                <span x-text="movingGuest ? 'Memproses...' : ses.label"></span>
+                <span x-show="!movingGuest && actionGuest && sessionOfGuest(actionGuest) === ses.id" class="block text-[9px] opacity-90">saat ini</span>
               </button>
             </template>
           </div>
