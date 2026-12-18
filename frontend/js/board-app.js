@@ -403,15 +403,6 @@
         if (fromUrlMode || this.isUrlTokenMode) {
           this.urlTokenError =
             reason || 'Link akses sudah dicabut atau berakhir. Hubungi Admin untuk link baru.';
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           this.loginForm.error = 'Sesi login Anda berakhir. Silakan login kembali.';
         }
@@ -710,16 +701,7 @@
 
           if (order.length === 1 && order[0] === 'Lainnya') {
             sectionsByGroup[gid] = [{ name: '', items: map['Lainnya'] }];
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             sectionsByGroup[gid] = order.map(function (name) {
               return { name: name, items: map[name] };
             });
@@ -1391,16 +1373,7 @@
             });
             if (idx !== -1) {
               self.guests.splice(idx, 1, created);
-            } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+            } else {
               self.guests.push(created);
             }
             if (
@@ -1595,16 +1568,7 @@
             }
             this.resetUserForm();
             this.notify('Data user "' + updated.username + '" diperbarui.', 'success');
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             var created = await api.createUser(this.userForm);
             this.usersList.push(created);
             this.resetUserForm();
@@ -1685,16 +1649,7 @@
         try {
           if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
             await global.navigator.clipboard.writeText(url);
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             var el = document.createElement('textarea');
             el.value = url;
             el.setAttribute('readonly', '');
@@ -1822,16 +1777,7 @@
         try {
           if (replace) {
             global.history.replaceState({ view: view || 'board' }, '', nextUrl);
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             global.history.pushState({ view: view || 'board' }, '', nextUrl);
           }
         } catch (e) {}
@@ -1861,16 +1807,7 @@
             this.openUsersView();
           } else if (v === 'trash' && this.openTrashView) {
             this.openTrashView();
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             this.setActiveView('board');
           }
         } finally {
@@ -2105,16 +2042,7 @@
         try {
           if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
             await global.navigator.clipboard.writeText(resiText);
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             var el = document.createElement('textarea');
             el.value = resiText;
             el.setAttribute('readonly', '');
@@ -2299,15 +2227,6 @@
         var idx = this.selectedGuestIds.indexOf(id);
         if (idx === -1) {
           this.selectedGuestIds.push(id);
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           this.selectedGuestIds.splice(idx, 1);
         }
@@ -2332,15 +2251,6 @@
           });
           this.selectedGuestIds = this.selectedGuestIds.filter(function (id) {
             return !removeMap[id];
-          });
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
           });
         } else {
           items.forEach(function (g) {
@@ -2480,15 +2390,6 @@
         } else if (method === 'KIRIM_RUMAH') {
           detailLines.push('Pengiriman: Diantar ke rumah');
           if (guest.delivery_address) detailLines.push('Alamat: ' + guest.delivery_address);
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           var officeGrp = this.officeGroupById(guest.delivery_office_group_id || guest.group_id);
           detailLines.push('Undangan dititipkan melalui Kantor ' + (officeGrp ? officeGrp.name : grpName));
@@ -2524,16 +2425,7 @@
         try {
           if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
             await global.navigator.clipboard.writeText(text);
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             var el = document.createElement('textarea');
             el.value = text;
             el.setAttribute('readonly', '');
@@ -2685,16 +2577,7 @@
             if (isSent) methodStats.KIRIM_POS.sent += 1;
             if (!(g.delivery_address || '').trim()) posMissingAddress += 1;
             if (!(g.tracking_number || '').trim()) posMissingResi += 1;
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             methodStats.TITIP_KANTOR.total += 1;
             if (isSent) methodStats.TITIP_KANTOR.sent += 1;
           }
@@ -3309,15 +3192,6 @@
           this.overlapFilter = 'RESOLVED';
         } else if (this.unresolvedOverlapGroups().length > 0) {
           this.overlapFilter = 'UNRESOLVED';
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           this.overlapFilter = 'ALL';
         }
@@ -3743,15 +3617,6 @@
               self.plainGroupNameForGuest(g);
             return self.normalize(hay).indexOf(q) !== -1;
           });
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           list = list.slice();
         }
@@ -3890,15 +3755,6 @@
           styleEl.textContent = '@media print { @page { size: A4 landscape; margin: 10mm; } }';
         } else if (p === 'F4_PORTRAIT') {
           styleEl.textContent = '@media print { @page { size: 215mm 330mm; margin: 10mm; } }';
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 10mm; } }';
         }
@@ -4121,15 +3977,6 @@
             data: data,
             updatedAt: new Date().toISOString(),
           };
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           tplId = 'tpl_' + Date.now();
           list.push({
@@ -4537,15 +4384,6 @@
       resetLabel103Selection(selectAll) {
         if (selectAll === false) {
           this.label103Config.selectedIds = [];
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           this.label103Config.selectedIds = this.label103SourceGuests().map(function (g) {
             return g.id;
@@ -4576,15 +4414,6 @@
         var idx = this.label103Config.selectedIds.indexOf(id);
         if (idx === -1) {
           this.label103Config.selectedIds.push(id);
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           this.label103Config.selectedIds.splice(idx, 1);
         }
@@ -4624,27 +4453,9 @@
             this.label103Config.manualSlots.sort(function (a, b) {
               return a - b;
             });
-          } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+          } else {
             this.label103Config.manualSlots.splice(idx, 1);
           }
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           this.label103Config.startSlot = slotNum;
         }
@@ -4755,15 +4566,6 @@
         }
         if (this.label103Config.paperSize === 'A4') {
           styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 0; } }';
-        } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
         } else {
           var cfg = this.label103Config;
           var cw = parseFloat(cfg.cellWidth) || 64;
@@ -4807,16 +4609,7 @@
                       return updatedById[g.id] ? updatedById[g.id] : g;
                     });
                     self.notify(updatedList.length + ' tamu ditandai Tercetak (Kloter #' + batchNum + ').', 'success');
-                  } else if (src === 'MULTI_GROUP') {
-          var selectedIds = cfg.selectedGroupIds || [];
-          var selSet = {};
-          selectedIds.forEach(function (id) { selSet[id] = true; });
-          list = (this.guests || []).filter(function (g) {
-            if (!selSet[g.group_id]) return false;
-            if (cfg.groupInvitedOnly && !g.is_invited) return false;
-            return true;
-          });
-        } else {
+                  } else {
                     self.notify('Gagal menyimpan status tercetak ke database (0 tamu diperbarui).', 'error');
                   }
                 } catch (err) {
