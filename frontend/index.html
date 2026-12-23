@@ -3202,6 +3202,42 @@
                   </label>
                 </template>
               </div>
+
+              <!-- Sub-Instansi per Instansi yang Tercentang -->
+              <div x-show="absensiSelectedGroupsWithSubgroups().length > 0" class="pt-2.5 border-t border-indigo-200/70 space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wide text-indigo-900">Pilih Sub-Instansi (opsional):</div>
+                <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  <template x-for="grp in absensiSelectedGroupsWithSubgroups()" :key="'ab-msub-grp-' + grp.id">
+                    <div class="rounded-lg bg-white border border-slate-200 p-2 space-y-1.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-800 truncate" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></span>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" @click="absensiSetAllMultiSubgroups(grp.id, true)"
+                            class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">
+                            Semua
+                          </button>
+                          <button type="button" @click="absensiSetAllMultiSubgroups(grp.id, false)"
+                            class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-pointer">
+                            Kosong
+                          </button>
+                        </div>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <template x-for="sub in absensiSubgroupsForGroup(grp.id)" :key="'ab-msub-' + grp.id + '-' + sub">
+                          <label class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] cursor-pointer transition"
+                            :class="absensiIsSubgroupChecked(grp.id, sub) ? 'bg-indigo-50 border-indigo-300 text-indigo-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-500'">
+                            <input type="checkbox"
+                              :checked="absensiIsSubgroupChecked(grp.id, sub)"
+                              @change="absensiToggleMultiSubgroup(grp.id, sub)"
+                              class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                            <span x-text="sub"></span>
+                          </label>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">

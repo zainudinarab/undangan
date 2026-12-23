@@ -134,6 +134,7 @@
         subgroup: '',
         selectedSessions: ['sabtu_pagi', 'sabtu_sore', 'minggu_siang'],
         selectedGroupIds: [],
+        selectedSubgroupsMap: {},
         groupInvitedOnly: true,
         search: '',
         title: 'DAFTAR ABSENSI / TANDA TERIMA UNDANGAN',
@@ -472,7 +473,7 @@
         if (api.logout) {
           try {
             await api.logout();
-          } catch (e) {}
+          } catch (e) { }
         }
         api.setToken('');
         this.isAuthenticated = false;
@@ -496,7 +497,7 @@
               this.trashCount = Number(cached.trash_count || 0);
               hasWarmCache = true;
             }
-          } catch (_) {}
+          } catch (_) { }
         }
         this.loadingBoard = !hasWarmCache;
         try {
@@ -587,8 +588,8 @@
           if (res && (res.added_guests > 0 || res.added_groups > 0)) {
             this.notify(
               'Data grup/tamu baru berhasil dimasukkan (' +
-                (res.added_guests || 0) +
-                ' tamu baru).',
+              (res.added_guests || 0) +
+              ' tamu baru).',
               'success'
             );
           }
@@ -1012,10 +1013,10 @@
           this.closeGuestActionModal();
           this.notify(
             'Distribusi "' +
-              updated.name +
-              '" disimpan (' +
-              this.deliveryLabel(updated.delivery_method) +
-              ').',
+            updated.name +
+            '" disimpan (' +
+            this.deliveryLabel(updated.delivery_method) +
+            ').',
             'success'
           );
         } catch (err) {
@@ -1044,10 +1045,10 @@
           this.closeGuestActionModal();
           this.notify(
             '"' +
-              updated.name +
-              '" diatur: ' +
-              this.deliveryLabel(updated.delivery_method) +
-              '.',
+            updated.name +
+            '" diatur: ' +
+            this.deliveryLabel(updated.delivery_method) +
+            '.',
             'success'
           );
         } catch (err) {
@@ -1116,12 +1117,12 @@
           this.closeGuestActionModal();
           this.notify(
             '"' +
-              updated.name +
-              '" dipindah ke ' +
-              this.sessionLabel(targetSession) +
-              ' (' +
-              res.newGroupName +
-              ').',
+            updated.name +
+            '" dipindah ke ' +
+            this.sessionLabel(targetSession) +
+            ' (' +
+            res.newGroupName +
+            ').',
             'success'
           );
         } catch (err) {
@@ -1143,17 +1144,17 @@
         var sg = (this.moveGroupSubgroup || '').trim();
         var confirmText = sg
           ? 'Pindahkan sub-bagian "' +
-            sg +
-            '" dari "' +
-            grp.name +
-            '" ke sesi ' +
-            this.sessionLabel(targetSession) +
-            '?'
+          sg +
+          '" dari "' +
+          grp.name +
+          '" ke sesi ' +
+          this.sessionLabel(targetSession) +
+          '?'
           : 'Pindahkan seluruh group "' +
-            grp.name +
-            '" ke sesi ' +
-            this.sessionLabel(targetSession) +
-            '?';
+          grp.name +
+          '" ke sesi ' +
+          this.sessionLabel(targetSession) +
+          '?';
         var ok = await this.askConfirm({
           title: 'Pindah Sesi',
           message: confirmText,
@@ -1174,11 +1175,11 @@
           this.activeSession = targetSession;
           this.notify(
             res.moved_count +
-              ' tamu dari "' +
-              grp.name +
-              '" dipindah ke ' +
-              this.sessionLabel(targetSession) +
-              '.',
+            ' tamu dari "' +
+            grp.name +
+            '" dipindah ke ' +
+            this.sessionLabel(targetSession) +
+            '.',
             'success'
           );
         } catch (err) {
@@ -1780,7 +1781,7 @@
           } else {
             global.history.pushState({ view: view || 'board' }, '', nextUrl);
           }
-        } catch (e) {}
+        } catch (e) { }
       },
 
       navigateToView(view, skipPush) {
@@ -2130,15 +2131,15 @@
           title: isSending ? 'Tandai Bundel Terkirim' : 'Reset Status Kirim Bundel',
           message: isSending
             ? 'Tandai seluruh ' +
-              ids.length +
-              ' undangan di Kantor ' +
-              bundle.officeName +
-              ' sebagai Sudah Terkirim?'
+            ids.length +
+            ' undangan di Kantor ' +
+            bundle.officeName +
+            ' sebagai Sudah Terkirim?'
             : 'Kembalikan status ' +
-              ids.length +
-              ' undangan di Kantor ' +
-              bundle.officeName +
-              ' menjadi Belum Dikirim?',
+            ids.length +
+            ' undangan di Kantor ' +
+            bundle.officeName +
+            ' menjadi Belum Dikirim?',
           confirmLabel: isSending ? 'Ya, Tandai Terkirim' : 'Ya, Reset Status',
           tone: isSending ? 'emerald' : 'amber',
         });
@@ -2155,9 +2156,9 @@
           });
           this.notify(
             res.updated_count +
-              ' undangan di Kantor ' +
-              bundle.officeName +
-              (isSending ? ' ditandai Terkirim.' : ' direset ke Belum Dikirim.'),
+            ' undangan di Kantor ' +
+            bundle.officeName +
+            (isSending ? ' ditandai Terkirim.' : ' direset ke Belum Dikirim.'),
             'success'
           );
         } catch (err) {
@@ -2300,9 +2301,9 @@
           this.selectedGuestIds = [];
           this.notify(
             res.updated_count +
-              ' tamu terpilih berhasil diatur ke ' +
-              this.deliveryLabel(this.selectedBulkForm.delivery_method) +
-              '.',
+            ' tamu terpilih berhasil diatur ke ' +
+            this.deliveryLabel(this.selectedBulkForm.delivery_method) +
+            '.',
             'success'
           );
         } catch (err) {
@@ -2538,9 +2539,9 @@
           this.activeView = 'board';
           this.notify(
             'Berhasil mengimpor ' +
-              res.created_count +
-              ' tamu' +
-              (res.skipped_count ? ' (' + res.skipped_count + ' duplikat dilewati).' : '.'),
+            res.created_count +
+            ' tamu' +
+            (res.skipped_count ? ' (' + res.skipped_count + ' duplikat dilewati).' : '.'),
             'success'
           );
         } catch (err) {
@@ -2662,9 +2663,9 @@
           this.distributionTab = this.bulkForm.delivery_method;
           this.notify(
             res.updated_count +
-              ' tamu berhasil diatur menjadi ' +
-              this.deliveryLabel(this.bulkForm.delivery_method) +
-              '.',
+            ' tamu berhasil diatur menjadi ' +
+            this.deliveryLabel(this.bulkForm.delivery_method) +
+            '.',
             'success'
           );
         } catch (err) {
@@ -2749,10 +2750,10 @@
           this.sidebarOpen = false;
           this.notify(
             'Restore selesai: ' +
-              restored.groups.length +
-              ' kelompok, ' +
-              restored.guests.length +
-              ' tamu.',
+            restored.groups.length +
+            ' kelompok, ' +
+            restored.guests.length +
+            ' tamu.',
             'success'
           );
         } catch (err) {
@@ -3374,9 +3375,9 @@
           this.printedSelectedIds = [];
           this.notify(
             ids.length +
-              ' tamu berhasil diubah menjadi ' +
-              (isPrinted ? 'Tercetak (Kloter #' + batchNum + ')' : 'Belum Cetak') +
-              '.',
+            ' tamu berhasil diubah menjadi ' +
+            (isPrinted ? 'Tercetak (Kloter #' + batchNum + ')' : 'Belum Cetak') +
+            '.',
             'success'
           );
         } catch (err) {
@@ -3444,10 +3445,10 @@
           this.renameSubgroupModalOpen = false;
           this.notify(
             'Sub-bagian diperbarui (' +
-              (res && res.updated_count ? res.updated_count : 0) +
-              ' tamu' +
-              (nextKota ? ', Kota: ' + nextKota : '') +
-              ').',
+            (res && res.updated_count ? res.updated_count : 0) +
+            ' tamu' +
+            (nextKota ? ', Kota: ' + nextKota : '') +
+            ').',
             'success'
           );
         } catch (err) {
@@ -3538,6 +3539,69 @@
         cfg.selectedGroupIds = selectAll
           ? this.absensiGroupsForSelectedSessions().map(function (g) { return g.id; })
           : [];
+        if (selectAll) {
+          cfg.selectedSubgroupsMap = {};
+        }
+      },
+
+      absensiSubgroupsForGroup(groupId) {
+        if (!groupId) return EMPTY_ARRAY;
+        var seen = {};
+        var list = [];
+        (this.guests || []).forEach(function (g) {
+          if (g.group_id !== groupId) return;
+          var sub = (g.subgroup || '').trim();
+          if (!sub || seen[sub]) return;
+          seen[sub] = true;
+          list.push(sub);
+        });
+        return list;
+      },
+
+      absensiIsSubgroupChecked(groupId, subName) {
+        var map = (this.absensiConfig && this.absensiConfig.selectedSubgroupsMap) || {};
+        if (!Array.isArray(map[groupId])) return true;
+        return map[groupId].indexOf(subName) !== -1;
+      },
+
+      absensiToggleMultiSubgroup(groupId, subName) {
+        var cfg = this.absensiConfig;
+        if (!cfg.selectedSubgroupsMap) cfg.selectedSubgroupsMap = {};
+        var allSubs = this.absensiSubgroupsForGroup(groupId);
+        var cur = Array.isArray(cfg.selectedSubgroupsMap[groupId])
+          ? cfg.selectedSubgroupsMap[groupId].slice()
+          : allSubs.slice();
+        var idx = cur.indexOf(subName);
+        if (idx === -1) cur.push(subName);
+        else cur.splice(idx, 1);
+        var nextMap = Object.assign({}, cfg.selectedSubgroupsMap);
+        if (cur.length === allSubs.length) {
+          delete nextMap[groupId];
+        } else {
+          nextMap[groupId] = cur;
+        }
+        cfg.selectedSubgroupsMap = nextMap;
+      },
+
+      absensiSetAllMultiSubgroups(groupId, selectAll) {
+        var cfg = this.absensiConfig;
+        var nextMap = Object.assign({}, cfg.selectedSubgroupsMap || {});
+        if (selectAll) {
+          delete nextMap[groupId];
+        } else {
+          nextMap[groupId] = [];
+        }
+        cfg.selectedSubgroupsMap = nextMap;
+      },
+
+      absensiSelectedGroupsWithSubgroups() {
+        var self = this;
+        var selectedIds = (this.absensiConfig && this.absensiConfig.selectedGroupIds) || [];
+        var selSet = {};
+        selectedIds.forEach(function (id) { selSet[id] = true; });
+        return this.absensiGroupsForSelectedSessions().filter(function (grp) {
+          return selSet[grp.id] && self.absensiSubgroupsForGroup(grp.id).length > 0;
+        });
       },
 
       absensiSubgroupsForSelectedGroup() {
@@ -3585,8 +3649,14 @@
           var selectedIds = cfg.selectedGroupIds || [];
           var selSet = {};
           selectedIds.forEach(function (id) { selSet[id] = true; });
+          var subMap = cfg.selectedSubgroupsMap || {};
           list = (this.guests || []).filter(function (g) {
             if (!selSet[g.group_id]) return false;
+            var allowedSubs = subMap[g.group_id];
+            if (Array.isArray(allowedSubs)) {
+              var gSub = (g.subgroup || '').trim();
+              if (allowedSubs.indexOf(gSub) === -1) return false;
+            }
             if (cfg.groupInvitedOnly && !g.is_invited) return false;
             return true;
           });
@@ -3852,7 +3922,7 @@
           keys.forEach(function (k) {
             if (parsed[k] !== undefined) cfg[k] = parsed[k];
           });
-        } catch (e) {}
+        } catch (e) { }
       },
 
       saveLabel103Template() {
@@ -3894,7 +3964,7 @@
             customFontSizes: cfg.customFontSizes || {},
           };
           global.localStorage.setItem('undanganku_label103_tpl', JSON.stringify(payload));
-        } catch (e) {}
+        } catch (e) { }
       },
 
       loadLabel103SavedTemplates() {
@@ -3920,7 +3990,7 @@
             'undanganku_label103_saved_templates',
             JSON.stringify(this.label103SavedTemplates || [])
           );
-        } catch (e) {}
+        } catch (e) { }
       },
 
       saveNewLabel103Template() {
