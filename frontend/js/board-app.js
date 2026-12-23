@@ -60,7 +60,17 @@
       distributionTab: 'TITIP_KANTOR',
       distributionSearch: '',
       posFilter: 'ALL', // 'ALL' | 'NO_ADDRESS' | 'NO_RESI' | 'WITH_RESI' | 'TERKIRIM'
-      driverFilter: 'ALL', // 'ALL' | 'NO_DRIVER' | <driver_name>
+      driverFilter: 'ALL',
+      newDriverName: '',
+      savedDrivers: (function () {
+        try {
+          var raw = localStorage.getItem('undanganku_saved_drivers');
+          var parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      })(), // 'ALL' | 'NO_DRIVER' | <driver_name>
       distributionPrintMode: 'list', // 'list' | 'labels' | 'receipt' | 'courier_list'
       printingDistribution: false,
       printingBoard: false,
@@ -1951,17 +1961,90 @@
       rumahDrivers() {
         var seen = {};
         var list = [];
-        this.guests.forEach(function (g) {
-          if ((g.delivery_method || 'BELUM_DIATUR') !== 'KIRIM_RUMAH') return;
-          var note = (g.delivery_note || '').trim();
+        var addName = function (val) {
+          var note = String(val || '').trim();
           if (!note || seen[note]) return;
           seen[note] = true;
           list.push(note);
+        };
+        (this.savedDrivers || []).forEach(addName);
+        this.guests.forEach(function (g) {
+          if ((g.delivery_method || 'BELUM_DIATUR') !== 'KIRIM_RUMAH') return;
+          addName(g.delivery_note);
         });
         list.sort(function (a, b) {
           return a.localeCompare(b);
         });
         return list;
+      },
+
+      saveDriversToStorage() {
+        try {
+          localStorage.setItem('undanganku_saved_drivers', JSON.stringify(this.savedDrivers || []));
+        } catch (e) {}
+      },
+
+      addSavedDriver() {
+        var name = String(this.newDriverName || '').trim();
+        if (!name) return;
+        if (this.rumahDrivers().indexOf(name) === -1) {
+          this.savedDrivers = (this.savedDrivers || []).concat([name]);
+          this.saveDriversToStorage();
+        }
+        this.driverFilter = name;
+        this.newDriverName = '';
+        this.notify('Pengantar "' + name + '" ditambahkan ke daftar.', 'success');
+      },
+
+      async renameDriver(oldName) {
+        var oldClean = String(oldName || '').trim();
+        if (!oldClean) return;
+        var nextName = global.prompt('Ubah nama pengantar "' + oldClean + '" menjadi:', oldClean);
+        if (nextName === null) return;
+        var newClean = String(nextName).trim();
+        if (!newClean || newClean === oldClean) return;
+
+        // Update savedDrivers list
+        var updatedSaved = (this.savedDrivers || []).map(function (d) {
+          return String(d).trim() === oldClean ? newClean : d;
+        });
+        if (updatedSaved.indexOf(newClean) === -1) updatedSaved.push(newClean);
+        this.savedDrivers = updatedSaved;
+        this.saveDriversToStorage();
+
+        // Update all assigned KIRIM_RUMAH guests in DB
+        var matchingIds = (this.guests || [])
+          .filter(function (g) {
+            return g.delivery_method === 'KIRIM_RUMAH' && String(g.delivery_note || '').trim() === oldClean;
+          })
+          .map(function (g) { return g.id; });
+
+        if (matchingIds.length > 0) {
+          try {
+            var res = await api.bulkUpdateDelivery({
+              guest_ids: matchingIds,
+              delivery_method: 'KIRIM_RUMAH',
+              delivery_note: newClean,
+            });
+            var updatedById = {};
+            (res.guests || []).forEach(function (u) {
+              updatedById[u.id] = u;
+            });
+            this.guests = this.guests.map(function (g) {
+              return updatedById[g.id] || g;
+            });
+          } catch (err) {
+            this.notify(err.message || 'Gagal memperbarui nama pengantar di database.', 'error');
+            return;
+          }
+        }
+        if (this.driverFilter === oldClean) this.driverFilter = newClean;
+        this.notify('Nama pengantar diubah menjadi "' + newClean + '" (' + matchingIds.length + ' tamu diperbarui).', 'success');
+      },
+
+      printDriverAttendance(driverName) {
+        this.driverFilter = driverName || 'ALL';
+        this.printDistribution('courier_list');
       },
 
       rumahGroupedByDriver() {
