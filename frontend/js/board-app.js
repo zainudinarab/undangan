@@ -2170,8 +2170,7 @@
         var target = String(drvName || '').trim();
         var items = (this.guests || []).filter(function (g) {
           if (g.delivery_method !== 'KIRIM_RUMAH') return false;
-          if (!g.is_invited) return false;
-          return String(g.courier_name || '').trim() === target;
+          return String(g.delivery_note || '').trim() === target;
         });
         var pendingIds = [];
         var sent = 0;
