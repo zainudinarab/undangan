@@ -90,9 +90,15 @@
         session: '',
         group_id: '',
         subgroup: '',
-        selectedSubgroups: null, // null = semua sub-instansi terpilih
+        groupSearch: '',
+        selectedGroupNames: [], // multi-select nama instansi (normalized key, lintas sesi digabung)
+        selectedGroupSessions: null, // null = semua sesi terpilih
+        selectedGroupIds: [], // legacy
+        selectedSubgroupsMap: {}, // { [groupKey]: string[] } (key tidak ada = semua sub-instansi terpilih)
+        selectedSubgroups: null, // legacy
         groupInvitedOnly: true,
         unprintedOnly: false,
+        deliveryFilter: 'UNSET', // 'ALL' | 'UNSET' | 'IN_PROCESS' | 'TERKIRIM'
         printBatch: '',
         search: '',
         selectedIds: [],
@@ -2359,6 +2365,20 @@
         }
       },
 
+      isGuestDeliveryLocked(gst) {
+        if (!gst) return false;
+        var method = gst.delivery_method || 'BELUM_DIATUR';
+        return gst.delivery_status === 'TERKIRIM' || method !== 'BELUM_DIATUR';
+      },
+
+      selectableItemsCount(items) {
+        if (!Array.isArray(items) || items.length === 0) return 0;
+        var self = this;
+        return items.filter(function (gst) {
+          return !self.isGuestDeliveryLocked(gst);
+        }).length;
+      },
+
       isGuestSelected(id) {
         if (!this.multiSelectMode) return false;
         return this.selectedGuestIds.indexOf(id) !== -1;
@@ -2366,35 +2386,51 @@
 
       toggleGuestSelection(id) {
         var idx = this.selectedGuestIds.indexOf(id);
-        if (idx === -1) {
-          this.selectedGuestIds.push(id);
-        } else {
+        if (idx !== -1) {
           this.selectedGuestIds.splice(idx, 1);
+          return;
         }
+        var gst = (this.guests || []).find(function (g) { return g.id === id; });
+        if (this.isGuestDeliveryLocked(gst)) {
+          this.notify('Sudah Proses/Terkirim. Untuk pindah pengirim, gunakan edit personal (⋮).', 'info');
+          return;
+        }
+        this.selectedGuestIds.push(id);
       },
 
       areAllItemsSelected(items) {
         if (!Array.isArray(items) || items.length === 0) return false;
         var self = this;
-        return items.every(function (gst) {
+        var selectable = items.filter(function (gst) {
+          return !self.isGuestDeliveryLocked(gst);
+        });
+        if (selectable.length === 0) return false;
+        return selectable.every(function (gst) {
           return self.selectedGuestIds.indexOf(gst.id) !== -1;
         });
       },
 
       toggleSelectItems(items) {
         if (!Array.isArray(items) || items.length === 0) return;
-        var allSelected = this.areAllItemsSelected(items);
         var self = this;
+        var selectable = items.filter(function (g) {
+          return !self.isGuestDeliveryLocked(g);
+        });
+        if (selectable.length === 0) {
+          this.notify('Semua tamu di bagian ini sudah Proses/Terkirim.', 'info');
+          return;
+        }
+        var allSelected = this.areAllItemsSelected(items);
         if (allSelected) {
           var removeMap = {};
-          items.forEach(function (g) {
+          selectable.forEach(function (g) {
             removeMap[g.id] = true;
           });
           this.selectedGuestIds = this.selectedGuestIds.filter(function (id) {
             return !removeMap[id];
           });
         } else {
-          items.forEach(function (g) {
+          selectable.forEach(function (g) {
             if (self.selectedGuestIds.indexOf(g.id) === -1) {
               self.selectedGuestIds.push(g.id);
             }
@@ -4002,6 +4038,7 @@
           this.label103Config.source = defaultSource;
           if (defaultSource === 'KIRIM_POS') {
             this.label103Config.showAddress = true;
+            this.label103Config.deliveryFilter = 'ALL';
           }
         }
         if (!this.label103Config.session) {
@@ -4015,6 +4052,18 @@
             this
           );
           this.label103Config.group_id = (firstInSession || this.groups[0]).id;
+        }
+        if (
+          (!Array.isArray(this.label103Config.selectedGroupNames) ||
+            this.label103Config.selectedGroupNames.length === 0) &&
+          this.label103Config.group_id
+        ) {
+          var initGrp = this.groups.find(function (g) {
+            return g.id === this.label103Config.group_id;
+          }, this);
+          if (initGrp && initGrp.name) {
+            this.label103Config.selectedGroupNames = [this.normalize(initGrp.name)];
+          }
         }
         this.label103Config.search = '';
         this.resetLabel103Selection(true);
@@ -4509,19 +4558,241 @@
         this.notify('Template & posisi Label 103 dikembalikan ke default.', 'success');
       },
 
-      label103SubgroupsForSelectedGroup() {
-        var gId = this.label103Config && this.label103Config.group_id;
-        if (!gId) return EMPTY_ARRAY;
+      label103UniqueGroups() {
+        var self = this;
+        var sessionOrder = {};
+        (this.sessions || []).forEach(function (ses, i) {
+          sessionOrder[ses.id] = i;
+        });
+        var byKey = {};
+        var list = [];
+        (this.groups || []).forEach(function (grp) {
+          var name = String(grp.name || '').trim();
+          var key = self.normalize(name);
+          if (!key) return;
+          if (!byKey[key]) {
+            byKey[key] = {
+              key: key,
+              name: name,
+              ids: [],
+              sessions: [],
+              _sesSet: {},
+            };
+            list.push(byKey[key]);
+          }
+          byKey[key].ids.push(grp.id);
+          if (grp.session && !byKey[key]._sesSet[grp.session]) {
+            byKey[key]._sesSet[grp.session] = true;
+            byKey[key].sessions.push(grp.session);
+          }
+        });
+        list.forEach(function (item) {
+          item.sessions.sort(function (a, b) {
+            return (sessionOrder[a] != null ? sessionOrder[a] : 99) - (sessionOrder[b] != null ? sessionOrder[b] : 99);
+          });
+          delete item._sesSet;
+        });
+        return list;
+      },
+
+      label103FilteredGroups() {
+        var list = this.label103UniqueGroups();
+        var q = this.normalize((this.label103Config && this.label103Config.groupSearch) || '');
+        if (!q) return list;
+        var self = this;
+        return list.filter(function (item) {
+          var sesText = item.sessions.map(function (s) { return self.sessionLabel(s); }).join(' ');
+          return self.normalize(item.name + ' ' + sesText).indexOf(q) !== -1;
+        });
+      },
+
+      label103PassCommonFilters(g, ignoreDelivery) {
+        var cfg = this.label103Config || {};
+        if (cfg.groupInvitedOnly && !g.is_invited) return false;
+        if (cfg.unprintedOnly && g.is_printed) return false;
+        if (ignoreDelivery) return true;
+        var df = cfg.deliveryFilter || 'ALL';
+        if (df !== 'ALL') {
+          var method = g.delivery_method || 'BELUM_DIATUR';
+          var isSent = g.delivery_status === 'TERKIRIM';
+          var isSet = isSent || method !== 'BELUM_DIATUR';
+          var isInProcess = !isSent && method !== 'BELUM_DIATUR';
+          if (df === 'UNSET' && isSet) return false;
+          if (df === 'IN_PROCESS' && !isInProcess) return false;
+          if (df === 'TERKIRIM' && !isSent) return false;
+        }
+        return true;
+      },
+
+      label103GuestCountForGroup(item) {
+        if (!item || !Array.isArray(item.ids)) return 0;
+        var self = this;
+        var idSet = {};
+        item.ids.forEach(function (id) { idSet[id] = true; });
+        var count = 0;
+        (this.guests || []).forEach(function (g) {
+          if (!idSet[g.group_id]) return;
+          if (!self.label103PassCommonFilters(g)) return;
+          count++;
+        });
+        return count;
+      },
+
+      label103GuestCountForSubgroup(groupKey, subName) {
+        var self = this;
+        var idSet = {};
+        this.label103ActiveGroupIdsForKey(groupKey).forEach(function (id) { idSet[id] = true; });
+        var count = 0;
+        (this.guests || []).forEach(function (g) {
+          if (!idSet[g.group_id]) return;
+          if ((g.subgroup || '').trim() !== subName) return;
+          if (!self.label103PassCommonFilters(g)) return;
+          count++;
+        });
+        return count;
+      },
+
+      label103GroupBadgeText(item) {
+        if (!item || !Array.isArray(item.sessions) || item.sessions.length === 0) return '';
+        if (item.sessions.length === 1) return this.sessionLabel(item.sessions[0]);
+        return item.sessions.length + ' sesi';
+      },
+
+      label103IsGroupSelected(groupKey) {
+        var arr = (this.label103Config && this.label103Config.selectedGroupNames) || [];
+        return arr.indexOf(groupKey) !== -1;
+      },
+
+      label103ToggleGroup(groupKey) {
+        var cfg = this.label103Config;
+        var cur = Array.isArray(cfg.selectedGroupNames) ? cfg.selectedGroupNames.slice() : [];
+        var idx = cur.indexOf(groupKey);
+        if (idx === -1) {
+          cur.push(groupKey);
+        } else {
+          cur.splice(idx, 1);
+          if (cfg.selectedSubgroupsMap && cfg.selectedSubgroupsMap[groupKey]) {
+            var nextMap = Object.assign({}, cfg.selectedSubgroupsMap);
+            delete nextMap[groupKey];
+            cfg.selectedSubgroupsMap = nextMap;
+          }
+        }
+        cfg.selectedGroupNames = cur;
+        this.resetLabel103Selection(true);
+      },
+
+      label103SetAllGroups(selectAll) {
+        var cfg = this.label103Config;
+        if (selectAll) {
+          var q = this.normalize(cfg.groupSearch || '');
+          if (q) {
+            var map = {};
+            (cfg.selectedGroupNames || []).forEach(function (k) { map[k] = true; });
+            this.label103FilteredGroups().forEach(function (item) { map[item.key] = true; });
+            cfg.selectedGroupNames = Object.keys(map);
+          } else {
+            cfg.selectedGroupNames = this.label103UniqueGroups().map(function (item) { return item.key; });
+          }
+        } else {
+          var qClear = this.normalize(cfg.groupSearch || '');
+          if (qClear) {
+            var dropSet = {};
+            this.label103FilteredGroups().forEach(function (item) { dropSet[item.key] = true; });
+            cfg.selectedGroupNames = (cfg.selectedGroupNames || []).filter(function (k) { return !dropSet[k]; });
+          } else {
+            cfg.selectedGroupNames = [];
+            cfg.selectedSubgroupsMap = {};
+            cfg.selectedGroupSessions = null;
+          }
+        }
+        this.resetLabel103Selection(true);
+      },
+
+      label103GroupSessionsAvailable() {
+        var selSet = {};
+        ((this.label103Config && this.label103Config.selectedGroupNames) || []).forEach(function (k) {
+          selSet[k] = true;
+        });
+        var sesSet = {};
+        this.label103UniqueGroups().forEach(function (item) {
+          if (!selSet[item.key]) return;
+          item.sessions.forEach(function (s) { sesSet[s] = true; });
+        });
+        return (this.sessions || []).filter(function (ses) {
+          return sesSet[ses.id];
+        });
+      },
+
+      label103IsGroupSessionChecked(sessionId) {
+        var sel = this.label103Config && this.label103Config.selectedGroupSessions;
+        if (!Array.isArray(sel)) return true;
+        return sel.indexOf(sessionId) !== -1;
+      },
+
+      label103ToggleGroupSession(sessionId) {
+        var cfg = this.label103Config;
+        var availIds = this.label103GroupSessionsAvailable().map(function (s) { return s.id; });
+        var cur = Array.isArray(cfg.selectedGroupSessions)
+          ? cfg.selectedGroupSessions.slice()
+          : availIds.slice();
+        var idx = cur.indexOf(sessionId);
+        if (idx === -1) cur.push(sessionId);
+        else cur.splice(idx, 1);
+        var allChecked = availIds.every(function (id) { return cur.indexOf(id) !== -1; });
+        cfg.selectedGroupSessions = allChecked ? null : cur;
+        this.resetLabel103Selection(true);
+      },
+
+      label103ActiveGroupIdsForKey(groupKey) {
+        var self = this;
+        var ids = [];
+        (this.groups || []).forEach(function (grp) {
+          if (self.normalize(grp.name || '') !== groupKey) return;
+          if (!self.label103IsGroupSessionChecked(grp.session)) return;
+          ids.push(grp.id);
+        });
+        return ids;
+      },
+
+      label103SubgroupsForGroup(groupKey) {
+        if (!groupKey) return EMPTY_ARRAY;
+        var idSet = {};
+        this.label103ActiveGroupIdsForKey(groupKey).forEach(function (id) { idSet[id] = true; });
         var seen = {};
         var list = [];
+        var hasEmpty = false;
         (this.guests || []).forEach(function (g) {
-          if (g.group_id !== gId) return;
+          if (!idSet[g.group_id]) return;
           var sub = (g.subgroup || '').trim();
-          if (!sub || seen[sub]) return;
+          if (!sub) {
+            hasEmpty = true;
+            return;
+          }
+          if (seen[sub]) return;
           seen[sub] = true;
           list.push(sub);
         });
+        if (list.length > 0 && hasEmpty) {
+          list.push('');
+        }
         return list;
+      },
+
+      label103SelectedGroupsWithSubgroups() {
+        var self = this;
+        var selSet = {};
+        ((this.label103Config && this.label103Config.selectedGroupNames) || []).forEach(function (k) {
+          selSet[k] = true;
+        });
+        return this.label103UniqueGroups().filter(function (item) {
+          return selSet[item.key] && self.label103SubgroupsForGroup(item.key).length > 0;
+        });
+      },
+
+      label103SubgroupsForSelectedGroup() {
+        var gId = this.label103Config && this.label103Config.group_id;
+        var grp = (this.groups || []).find(function (x) { return x.id === gId; });
+        return grp ? this.label103SubgroupsForGroup(this.normalize(grp.name || '')) : EMPTY_ARRAY;
       },
 
       onLabel103GroupChange() {
@@ -4530,37 +4801,57 @@
         this.resetLabel103Selection(true);
       },
 
-      label103IsSubgroupChecked(subName) {
-        var sel = this.label103Config && this.label103Config.selectedSubgroups;
-        if (!Array.isArray(sel)) return true;
-        return sel.indexOf(subName) !== -1;
+      label103IsSubgroupChecked(groupKey, subName) {
+        var map = (this.label103Config && this.label103Config.selectedSubgroupsMap) || {};
+        if (!Array.isArray(map[groupKey])) return true;
+        return map[groupKey].indexOf(subName) !== -1;
       },
 
-      label103ToggleSubgroup(subName) {
-        var allSubs = this.label103SubgroupsForSelectedGroup();
-        var cur = Array.isArray(this.label103Config.selectedSubgroups)
-          ? this.label103Config.selectedSubgroups.slice()
+      label103SelectedSubgroupCount(groupKey) {
+        var allSubs = this.label103SubgroupsForGroup(groupKey);
+        var map = (this.label103Config && this.label103Config.selectedSubgroupsMap) || {};
+        if (!Array.isArray(map[groupKey])) return allSubs.length;
+        return allSubs.filter(function (s) { return map[groupKey].indexOf(s) !== -1; }).length;
+      },
+
+      label103ToggleSubgroup(groupKey, subName) {
+        var cfg = this.label103Config;
+        if (!cfg.selectedSubgroupsMap) cfg.selectedSubgroupsMap = {};
+        var allSubs = this.label103SubgroupsForGroup(groupKey);
+        var cur = Array.isArray(cfg.selectedSubgroupsMap[groupKey])
+          ? cfg.selectedSubgroupsMap[groupKey].filter(function (s) { return allSubs.indexOf(s) !== -1; })
           : allSubs.slice();
         var idx = cur.indexOf(subName);
         if (idx === -1) cur.push(subName);
         else cur.splice(idx, 1);
-        this.label103Config.selectedSubgroups = cur.length === allSubs.length ? null : cur;
+        var nextMap = Object.assign({}, cfg.selectedSubgroupsMap);
+        if (cur.length === allSubs.length) {
+          delete nextMap[groupKey];
+        } else {
+          nextMap[groupKey] = cur;
+        }
+        cfg.selectedSubgroupsMap = nextMap;
         this.resetLabel103Selection(true);
       },
 
-      label103SetAllSubgroups(selectAll) {
-        this.label103Config.selectedSubgroups = selectAll ? null : [];
+      label103SetAllSubgroups(groupKey, selectAll) {
+        var cfg = this.label103Config;
+        var nextMap = Object.assign({}, cfg.selectedSubgroupsMap || {});
+        if (selectAll) {
+          delete nextMap[groupKey];
+        } else {
+          nextMap[groupKey] = [];
+        }
+        cfg.selectedSubgroupsMap = nextMap;
         this.resetLabel103Selection(true);
       },
 
-      label103SourceGuests() {
+      label103SourceGuests(ignoreDelivery) {
         var cfg = this.label103Config || {};
         var src = cfg.source || 'SESSION_ALL';
         var self = this;
         var passCommon = function (g) {
-          if (cfg.groupInvitedOnly && !g.is_invited) return false;
-          if (cfg.unprintedOnly && g.is_printed) return false;
-          return true;
+          return self.label103PassCommonFilters(g, ignoreDelivery);
         };
         if (src === 'PRINT_BATCH') {
           var bNum = Number(cfg.printBatch || 0);
@@ -4581,15 +4872,26 @@
           return this.distributionGuestsFor('KIRIM_POS').filter(passCommon);
         }
         if (src === 'GROUP') {
-          if (!cfg.group_id) return EMPTY_ARRAY;
-          var hasSubFilter = Array.isArray(cfg.selectedSubgroups);
+          var selNames = Array.isArray(cfg.selectedGroupNames) ? cfg.selectedGroupNames : [];
+          if (selNames.length === 0) return EMPTY_ARRAY;
+          var selNameSet = {};
+          selNames.forEach(function (k) { selNameSet[k] = true; });
+          var groupInfoMap = {};
+          (this.groups || []).forEach(function (grp) {
+            groupInfoMap[grp.id] = {
+              key: self.normalize(grp.name || ''),
+              session: grp.session,
+            };
+          });
+          var subMap = cfg.selectedSubgroupsMap || {};
           return this.guests.filter(function (g) {
-            if (g.group_id !== cfg.group_id) return false;
-            if (hasSubFilter) {
+            var info = groupInfoMap[g.group_id];
+            if (!info || !selNameSet[info.key]) return false;
+            if (!self.label103IsGroupSessionChecked(info.session)) return false;
+            var allowedSubs = subMap[info.key];
+            if (Array.isArray(allowedSubs)) {
               var gSub = (g.subgroup || '').trim();
-              if (cfg.selectedSubgroups.indexOf(gSub) === -1) return false;
-            } else if (cfg.subgroup && (g.subgroup || '').trim() !== cfg.subgroup) {
-              return false;
+              if (allowedSubs.indexOf(gSub) === -1) return false;
             }
             return passCommon(g);
           });
@@ -4607,6 +4909,15 @@
           if (src === 'INVITED_UNPRINTED') return Boolean(g.is_invited) && !g.is_printed;
           return passCommon(g);
         });
+      },
+
+      label103HiddenByDeliveryCount() {
+        var cfg = this.label103Config || {};
+        if (cfg.source === 'PRINT_BATCH' || cfg.source === 'KIRIM_POS') return 0;
+        if (cfg.deliveryFilter !== 'UNSET') return 0;
+        var allMatch = this.label103SourceGuests(true);
+        var visible = this.label103SourceGuests(false);
+        return Math.max(0, allMatch.length - visible.length);
       },
 
       label103FilteredSourceGuests() {

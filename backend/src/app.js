@@ -47,7 +47,8 @@ function createApp() {
 
   if (fs.existsSync(env.FRONTEND_DIR)) {
     app.use(express.static(env.FRONTEND_DIR));
-    app.get('/', function (req, res) {
+    app.get('*', function (req, res, next) {
+      if (req.path.indexOf('/api/') === 0 || req.path === '/api') return next();
       res.sendFile(path.join(env.FRONTEND_DIR, 'index.html'));
     });
   }

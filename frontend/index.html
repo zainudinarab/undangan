@@ -839,7 +839,7 @@
                       <div class="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
-                          x-show="multiSelectMode && sec.items.length > 0"
+                          x-show="multiSelectMode && selectableItemsCount(sec.items) > 0"
                           @click.stop="toggleSelectItems(sec.items)"
                           class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer no-print"
                           x-text="areAllItemsSelected(sec.items) ? 'Batal' : 'Pilih Semua'"
@@ -862,17 +862,21 @@
                       <div class="divide-y divide-slate-100 bg-white rounded-b-xl">
                       <template x-for="(gst, idx) in visibleSectionItems(grp.id, sec)" :key="gst.id + '-' + idx">
                         <div
-                          @click="multiSelectMode ? toggleGuestSelection(gst.id) : null"
+                          @click="multiSelectMode && !isGuestDeliveryLocked(gst) ? toggleGuestSelection(gst.id) : null"
                           class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50/80"
-                          :class="multiSelectMode ? (isGuestSelected(gst.id) ? 'bg-indigo-50/60 cursor-pointer' : 'cursor-pointer') : ''"
+                          :class="multiSelectMode ? (isGuestDeliveryLocked(gst) ? 'bg-slate-50/40' : (isGuestSelected(gst.id) ? 'bg-indigo-50/60 cursor-pointer' : 'cursor-pointer')) : ''"
                         >
                           <div class="flex items-start gap-3 min-w-0 flex-1">
                             <input
                               x-show="multiSelectMode"
                               type="checkbox"
                               :checked="isGuestSelected(gst.id)"
+                              :disabled="isGuestDeliveryLocked(gst)"
+                              :title="isGuestDeliveryLocked(gst) ? 'Sudah Proses/Terkirim — pindah pengirim lewat edit personal (⋮)' : ''"
                               @click.stop="toggleGuestSelection(gst.id)"
-                              class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer no-print shrink-0"
+                              class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 no-print shrink-0"
+                              :class="isGuestDeliveryLocked(gst) ? '' : 'cursor-pointer'"
+                              :style="isGuestDeliveryLocked(gst) ? 'opacity: 0.35; cursor: not-allowed;' : ''"
                             />
                             <span class="w-7 text-xs font-mono text-slate-400 text-right shrink-0 pt-0.5" x-text="idx + 1"></span>
                             <div class="min-w-0 flex-1">
@@ -908,18 +912,27 @@
                               x-show="gst.delivery_method === 'KIRIM_RUMAH'"
                               @click.stop="openGuestActionModal(gst)"
                               class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 cursor-pointer"
-                            >🏠 Rumah</span>
+                              :title="gst.delivery_status === 'TERKIRIM' ? 'Sudah terkirim ke rumah' : ('Proses kirim ke rumah' + (gst.delivery_note ? ' · ' + gst.delivery_note : ''))"
+                              x-text="gst.delivery_status === 'TERKIRIM' ? '🏠 Rumah' : '🏠 Proses'"
+                            ></span>
                             <span
                               x-show="gst.delivery_method === 'KIRIM_POS'"
                               @click.stop="openGuestActionModal(gst)"
                               class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer"
-                            >📮 Pos</span>
+                              :title="gst.delivery_status === 'TERKIRIM' ? 'Sudah terkirim via pos' : 'Proses kirim via pos'"
+                              x-text="gst.delivery_status === 'TERKIRIM' ? '📮 Pos' : '📮 Proses'"
+                            ></span>
 
+                            <span
+                              x-show="gst.delivery_status === 'TERKIRIM'"
+                              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0"
+                              title="Undangan sudah terkirim (fix / selesai)"
+                            >✓ Terkirim</span>
                             <span
                               x-show="gst.is_printed"
                               class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-100 text-blue-800 border border-blue-200 shrink-0"
-                              title="Undangan sudah tercetak (ubah di menu Status Cetak jika perlu)"
-                              x-text="'🖨️ Tercetak' + (gst.print_batch ? ' · #' + gst.print_batch : '')"
+                              :title="'Undangan sudah tercetak' + (gst.print_batch ? ' (Kloter #' + gst.print_batch + ')' : '') + ' — belum tentu terkirim/fix'"
+                              x-text="'🖨️ ' + (gst.print_batch ? '#' + gst.print_batch : 'Tercetak')"
                             ></span>
                             <button
                               type="button"
@@ -2361,7 +2374,7 @@
             <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sumber Tamu</label>
             <select
               x-model="label103Config.source"
-              @change="resetLabel103Selection(true)"
+              @change="if ($event.target.value === 'KIRIM_POS') label103Config.deliveryFilter = 'ALL'; resetLabel103Selection(true)"
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
             >
               <option value="ALL_INVITED">Semua Sesi</option>
@@ -2400,82 +2413,197 @@
           </div>
 
           <div x-show="label103Config.source === 'GROUP'" class="space-y-2">
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Instansi / Kelompok</label>
-              <select
-                x-model="label103Config.group_id"
-                @change="onLabel103GroupChange()"
-                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
-              >
-                <template x-for="grp in groups" :key="'l103-grp-' + grp.id">
-                  <option :value="grp.id" x-text="grp.name + ' (' + sessionLabel(grp.session) + ')'"></option>
-                </template>
-              </select>
-            </div>
-            <div x-show="label103SubgroupsForSelectedGroup().length > 0" class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
+            <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <label class="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Sub-Instansi
+                  Instansi / Kelompok
                   <span
                     class="text-[11px] font-normal normal-case text-slate-500"
-                    x-text="'(' + (Array.isArray(label103Config.selectedSubgroups) ? label103Config.selectedSubgroups.length : label103SubgroupsForSelectedGroup().length) + '/' + label103SubgroupsForSelectedGroup().length + ')'"
+                    x-text="'(' + (label103Config.selectedGroupNames ? label103Config.selectedGroupNames.length : 0) + '/' + label103UniqueGroups().length + ')'"
                   ></span>
                 </label>
                 <div class="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
-                    @click="label103SetAllSubgroups(true)"
+                    @click="label103SetAllGroups(true)"
                     class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
                   >
                     Semua
                   </button>
                   <button
                     type="button"
-                    @click="label103SetAllSubgroups(false)"
+                    @click="label103SetAllGroups(false)"
                     class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-pointer"
                   >
                     Kosong
                   </button>
                 </div>
               </div>
-              <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-                <template x-for="sub in label103SubgroupsForSelectedGroup()" :key="'l103-sub-' + sub">
+              <input
+                type="text"
+                x-model="label103Config.groupSearch"
+                placeholder="Cari instansi..."
+                class="w-full rounded-lg border border-slate-200 px-2.5 py-1 text-xs outline-none focus:border-emerald-500"
+              />
+              <div class="overflow-y-auto space-y-1 pr-0.5" style="max-height: 160px;">
+                <template x-for="item in label103FilteredGroups()" :key="'l103-grp-' + item.key">
+                  <label
+                    class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg border text-xs cursor-pointer transition"
+                    :class="label103IsGroupSelected(item.key) ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold' : 'bg-slate-50/60 border-slate-200 text-slate-700 hover:bg-slate-100'"
+                  >
+                    <span class="flex items-center gap-2 min-w-0">
+                      <input
+                        type="checkbox"
+                        :checked="label103IsGroupSelected(item.key)"
+                        @change="label103ToggleGroup(item.key)"
+                        class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
+                      />
+                      <span class="truncate" x-text="item.name"></span>
+                      <span
+                        class="text-[10px] font-normal shrink-0"
+                        :class="label103GuestCountForGroup(item) > 0 ? 'text-slate-500' : 'text-slate-300'"
+                        x-text="'(' + label103GuestCountForGroup(item) + ')'"
+                      ></span>
+                    </span>
+                    <span
+                      class="text-[10px] font-normal px-1.5 py-0.5 rounded shrink-0"
+                      :class="label103IsGroupSelected(item.key) ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200/70 text-slate-500'"
+                      x-text="label103GroupBadgeText(item)"
+                    ></span>
+                  </label>
+                </template>
+                <div x-show="label103FilteredGroups().length === 0" class="text-[11px] text-slate-400 text-center py-2">
+                  Instansi tidak ditemukan.
+                </div>
+              </div>
+            </div>
+
+            <div x-show="label103GroupSessionsAvailable().length > 1" class="rounded-xl border border-slate-200 bg-white px-2.5 py-2 space-y-1.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-600">Sesi</div>
+              <div class="flex flex-wrap gap-1.5">
+                <template x-for="ses in label103GroupSessionsAvailable()" :key="'l103-gses-' + ses.id">
                   <label
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition"
-                    :class="label103IsSubgroupChecked(sub) ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-500'"
+                    :class="label103IsGroupSessionChecked(ses.id) ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-500'"
                   >
                     <input
                       type="checkbox"
-                      :checked="label103IsSubgroupChecked(sub)"
-                      @change="label103ToggleSubgroup(sub)"
+                      :checked="label103IsGroupSessionChecked(ses.id)"
+                      @change="label103ToggleGroupSession(ses.id)"
                       class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                     />
-                    <span x-text="sub"></span>
+                    <span x-text="ses.label"></span>
                   </label>
+                </template>
+              </div>
+            </div>
+
+            <div x-show="label103SelectedGroupsWithSubgroups().length > 0" class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-wide text-slate-600">Sub-Instansi</div>
+              <div class="overflow-y-auto space-y-2 pr-0.5" style="max-height: 192px;">
+                <template x-for="item in label103SelectedGroupsWithSubgroups()" :key="'l103-subgrp-' + item.key">
+                  <div class="rounded-lg bg-slate-50/70 border border-slate-200 p-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-bold text-slate-700 truncate">
+                        <span x-text="item.name"></span>
+                        <span
+                          class="font-normal text-slate-500"
+                          x-text="'(' + label103SelectedSubgroupCount(item.key) + '/' + label103SubgroupsForGroup(item.key).length + ')'"
+                        ></span>
+                      </span>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          @click="label103SetAllSubgroups(item.key, true)"
+                          class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                        >
+                          Semua
+                        </button>
+                        <button
+                          type="button"
+                          @click="label103SetAllSubgroups(item.key, false)"
+                          class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200/70 text-slate-500 hover:bg-slate-200 cursor-pointer"
+                        >
+                          Kosong
+                        </button>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <template x-for="sub in label103SubgroupsForGroup(item.key)" :key="'l103-sub-' + item.key + '-' + (sub || '__empty__')">
+                        <label
+                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[11px] cursor-pointer transition"
+                          :class="label103IsSubgroupChecked(item.key, sub) ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-500'"
+                          :title="sub ? sub : 'Tamu tanpa sub-instansi'"
+                        >
+                          <input
+                            type="checkbox"
+                            :checked="label103IsSubgroupChecked(item.key, sub)"
+                            @change="label103ToggleSubgroup(item.key, sub)"
+                            class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                          />
+                          <span x-text="sub || 'Lainnya'"></span>
+                          <span
+                            class="text-[10px] font-normal opacity-75"
+                            x-text="'(' + label103GuestCountForSubgroup(item.key, sub) + ')'"
+                          ></span>
+                        </label>
+                      </template>
+                    </div>
+                  </div>
                 </template>
               </div>
             </div>
           </div>
 
-          <div x-show="label103Config.source !== 'PRINT_BATCH'" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                x-model="label103Config.groupInvitedOnly"
+          <div x-show="label103Config.source !== 'PRINT_BATCH'" class="space-y-2 pt-0.5">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  x-model="label103Config.groupInvitedOnly"
+                  @change="resetLabel103Selection(true)"
+                  class="rounded border-slate-300 text-emerald-600"
+                />
+                <span>Hanya yang sudah <strong>Diundang</strong></span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  x-model="label103Config.unprintedOnly"
+                  @change="resetLabel103Selection(true)"
+                  class="rounded border-slate-300 text-emerald-600"
+                />
+                <span>Hanya yang <strong>Belum Tercetak</strong></span>
+              </label>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Status Kirim</label>
+              <select
+                x-model="label103Config.deliveryFilter"
                 @change="resetLabel103Selection(true)"
-                class="rounded border-slate-300 text-emerald-600"
-              />
-              <span>Hanya yang sudah <strong>Diundang</strong></span>
-            </label>
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                x-model="label103Config.unprintedOnly"
-                @change="resetLabel103Selection(true)"
-                class="rounded border-slate-300 text-emerald-600"
-              />
-              <span>Hanya yang <strong>Belum Tercetak</strong></span>
-            </label>
+                class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white focus:border-emerald-500 outline-none"
+              >
+                <option value="ALL">Semua</option>
+                <option value="UNSET">Belum Kirim</option>
+                <option value="IN_PROCESS">Proses</option>
+                <option value="TERKIRIM">Terkirim</option>
+              </select>
+              <div
+                x-show="label103HiddenByDeliveryCount() > 0"
+                class="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500"
+              >
+                <span>
+                  <strong x-text="label103HiddenByDeliveryCount()"></strong> tamu disembunyikan (sudah proses/terkirim)
+                </span>
+                <button
+                  type="button"
+                  @click="label103Config.deliveryFilter = 'ALL'; resetLabel103Selection(true)"
+                  class="text-emerald-700 hover:underline font-semibold shrink-0 cursor-pointer"
+                >
+                  Tampilkan semua
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- Checklist Tamu -->
@@ -2522,12 +2650,39 @@
                     class="mt-0.5 rounded border-slate-300 text-emerald-600 shrink-0"
                   />
                   <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <span class="font-semibold text-slate-900 truncate" x-text="gst.name"></span>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <span class="font-semibold text-slate-900 truncate max-w-full" x-text="gst.name"></span>
+                      <span
+                        x-show="!gst.is_invited"
+                        class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold shrink-0"
+                      >Belum Diundang</span>
+                      <span
+                        x-show="gst.delivery_method === 'KIRIM_RUMAH'"
+                        class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold shrink-0"
+                        :title="gst.delivery_note ? 'Kirim ke Rumah · Pengantar: ' + gst.delivery_note : 'Kirim ke Rumah'"
+                        x-text="gst.delivery_status === 'TERKIRIM' ? '🏠 Rumah' : '🏠 Proses'"
+                      ></span>
+                      <span
+                        x-show="gst.delivery_method === 'KIRIM_POS'"
+                        class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold shrink-0"
+                        title="Kirim Pos"
+                        x-text="gst.delivery_status === 'TERKIRIM' ? '📮 Pos' : '📮 Proses'"
+                      ></span>
+                      <span
+                        x-show="gst.delivery_method === 'TITIP_KANTOR'"
+                        class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-bold shrink-0"
+                        title="Titip Kantor"
+                        x-text="gst.delivery_status === 'TERKIRIM' ? '🏢 Kantor' : '🏢 Proses'"
+                      ></span>
+                      <span
+                        x-show="gst.delivery_status === 'TERKIRIM'"
+                        class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold shrink-0"
+                      >✓ Terkirim</span>
                       <span
                         x-show="gst.is_printed"
                         class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-bold shrink-0"
-                        x-text="gst.print_batch ? 'Kloter #' + gst.print_batch : 'Tercetak'"
+                        :title="gst.print_batch ? 'Tercetak · Kloter #' + gst.print_batch : 'Tercetak'"
+                        x-text="gst.print_batch ? '#' + gst.print_batch : 'Tercetak'"
                       ></span>
                     </div>
                     <div class="text-[11px] text-slate-500 truncate" x-text="(gst.jabatan || gst.subgroup || '-') + ' · ' + groupNameForGuest(gst)"></div>
@@ -3289,7 +3444,7 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 overflow-y-auto pr-1" style="max-height: 192px;">
                 <template x-for="grp in absensiGroupsForSelectedSessions()" :key="'ab-mgrp-' + grp.id">
                   <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs cursor-pointer hover:border-indigo-300">
                     <span class="flex items-center gap-2 min-w-0">
@@ -3307,7 +3462,7 @@
               <!-- Sub-Instansi per Instansi yang Tercentang -->
               <div x-show="absensiSelectedGroupsWithSubgroups().length > 0" class="pt-2.5 border-t border-indigo-200/70 space-y-2">
                 <div class="text-[11px] font-bold uppercase tracking-wide text-indigo-900">Pilih Sub-Instansi (opsional):</div>
-                <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                <div class="space-y-2 overflow-y-auto pr-1" style="max-height: 224px;">
                   <template x-for="grp in absensiSelectedGroupsWithSubgroups()" :key="'ab-msub-grp-' + grp.id">
                     <div class="rounded-lg bg-white border border-slate-200 p-2 space-y-1.5">
                       <div class="flex items-center justify-between gap-2">
