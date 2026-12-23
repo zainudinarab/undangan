@@ -164,6 +164,8 @@
         showSubgroup: true,
         showSession: false,
         showKota: false,
+        showInviteStatus: false,
+        showCourier: false,
         showParaf: true,
         showNotes: false,
         groupBy: 'NONE', // 'NONE' | 'GROUP' | 'SUBGROUP' | 'GROUP_SUBGROUP'
