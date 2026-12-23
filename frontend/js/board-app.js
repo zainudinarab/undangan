@@ -2166,6 +2166,50 @@
         }
       },
 
+      rumahDriverStats(drvName) {
+        var target = String(drvName || '').trim();
+        var items = (this.guests || []).filter(function (g) {
+          if (g.delivery_method !== 'KIRIM_RUMAH') return false;
+          if (!g.is_invited) return false;
+          return String(g.courier_name || '').trim() === target;
+        });
+        var pendingIds = [];
+        var sent = 0;
+        items.forEach(function (g) {
+          if (g.delivery_status === 'TERKIRIM') sent += 1;
+          else pendingIds.push(g.id);
+        });
+        return { total: items.length, sent: sent, pending: pendingIds.length, pendingIds: pendingIds };
+      },
+
+      async markDriverAllSent(drvName) {
+        var stats = this.rumahDriverStats(drvName);
+        if (!stats.pendingIds.length) {
+          this.notify('Semua undangan milik ' + drvName + ' sudah berstatus Terkirim.', 'info');
+          return;
+        }
+        var ok = await this.askConfirm({
+          title: 'Tandai Semua Terkirim',
+          message: 'Tandai ' + stats.pendingIds.length + ' undangan yang ditugaskan ke "' + drvName + '" sebagai Sudah Terkirim?',
+          confirmLabel: 'Ya, Tandai Terkirim',
+          tone: 'emerald',
+        });
+        if (!ok) return;
+        try {
+          var res = await api.bulkUpdateDeliveryStatus(stats.pendingIds, 'TERKIRIM');
+          var updatedById = {};
+          res.guests.forEach(function (u) {
+            updatedById[u.id] = u;
+          });
+          this.guests = this.guests.map(function (g) {
+            return updatedById[g.id] || g;
+          });
+          this.notify(res.updated_count + ' undangan tugas "' + drvName + '" ditandai Terkirim.', 'success');
+        } catch (err) {
+          this.notify(err.message || 'Gagal memperbarui status pengantaran.', 'error');
+        }
+      },
+
       whatsappResiUrl(guest) {
         if (!guest || !guest.delivery_phone) return '';
         var digits = String(guest.delivery_phone).replace(/\D+/g, '');

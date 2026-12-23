@@ -1335,11 +1335,23 @@
                 <template x-for="drv in rumahDrivers()" :key="'drv-' + drv">
                   <button
                     @click="driverFilter = drv"
-                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5"
                     :class="driverFilter === drv ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50'"
-                    x-text="drv"
-                  ></button>
+                  >
+                    <span x-text="drv"></span>
+                    <span
+                      class="text-[10px] px-1.5 py-0.5 rounded-full font-bold"
+                      :class="driverFilter === drv ? 'bg-blue-500 text-white' : (rumahDriverStats(drv).pending === 0 && rumahDriverStats(drv).total > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600')"
+                      x-text="rumahDriverStats(drv).sent + '/' + rumahDriverStats(drv).total"
+                    ></span>
+                  </button>
                 </template>
+                <button
+                  x-show="driverFilter !== 'ALL' && driverFilter !== 'NO_DRIVER' && rumahDriverStats(driverFilter).pending > 0"
+                  @click="markDriverAllSent(driverFilter)"
+                  class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 transition cursor-pointer"
+                  x-text="'✓ Tandai Terkirim (' + rumahDriverStats(driverFilter).pending + ')'"
+                ></button>
               </div>
             </div>
 
