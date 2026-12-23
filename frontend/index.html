@@ -1639,7 +1639,7 @@
                         <td class="py-2 px-2 border border-slate-300 align-top">
                           <div class="font-semibold text-slate-900" x-text="it.guest.name"></div>
                         </td>
-                        <td x-show="courierPrintCols.showGroup" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.groupName || '-'"></td>
+                        <td x-show="courierPrintCols.showGroup" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="plainGroupNameForGuest(it.guest) || '-'"></td>
                         <td x-show="courierPrintCols.showSubgroup" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.subgroup || '-'"></td>
                         <td x-show="courierPrintCols.showJabatan" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.jabatan || '-'"></td>
                         <td x-show="courierPrintCols.showKota" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.kota || '-'"></td>
