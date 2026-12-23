@@ -1352,6 +1352,38 @@
                   >🖨️ Cetak Absensi</button>
                 </div>
               </div>
+              <!-- Pilihan Kolom Cetak Absensi Pengantar -->
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2 border-t border-blue-200/60 text-[11px] text-slate-700">
+                <span class="font-bold text-blue-900 uppercase tracking-wide">Kolom Cetak:</span>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" x-model="courierPrintCols.showGroup" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Instansi</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" x-model="courierPrintCols.showSubgroup" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Sub</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" x-model="courierPrintCols.showJabatan" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Jabatan</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" x-model="courierPrintCols.showKota" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Kota</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" x-model="courierPrintCols.showPhone" class="rounded border-slate-300 text-indigo-600" />
+                  <span>No. HP</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" x-model="courierPrintCols.showStatus" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Status</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" x-model="courierPrintCols.showParaf" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Paraf</span>
+                </label>
+              </div>
             </div>
 
             <!-- Filter Pantau Resi & Alamat Kosong khusus tab KIRIM_POS -->
@@ -1605,9 +1637,13 @@
                     <tr class="border-b border-slate-400 bg-slate-50 text-left">
                       <th class="py-1.5 px-1.5 border border-slate-300 w-8 text-center">No</th>
                       <th class="py-1.5 px-2 border border-slate-300">Nama Tamu</th>
-                      <th class="py-1.5 px-2 border border-slate-300 w-40">Kota</th>
-                      <th class="py-1.5 px-2 border border-slate-300 w-24 text-center">Status</th>
-                      <th class="py-1.5 px-2 border border-slate-300 w-28 text-center">Paraf Penerima</th>
+                      <th x-show="courierPrintCols.showGroup" class="py-1.5 px-2 border border-slate-300">Instansi</th>
+                      <th x-show="courierPrintCols.showSubgroup" class="py-1.5 px-2 border border-slate-300">Sub-Instansi</th>
+                      <th x-show="courierPrintCols.showJabatan" class="py-1.5 px-2 border border-slate-300">Jabatan</th>
+                      <th x-show="courierPrintCols.showKota" class="py-1.5 px-2 border border-slate-300 w-32">Kota</th>
+                      <th x-show="courierPrintCols.showPhone" class="py-1.5 px-2 border border-slate-300 w-28">No. HP</th>
+                      <th x-show="courierPrintCols.showStatus" class="py-1.5 px-2 border border-slate-300 w-24 text-center">Status</th>
+                      <th x-show="courierPrintCols.showParaf" class="py-1.5 px-2 border border-slate-300 w-28 text-center">Paraf Penerima</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1617,11 +1653,15 @@
                         <td class="py-2 px-2 border border-slate-300 align-top">
                           <div class="font-semibold text-slate-900" x-text="it.guest.name"></div>
                         </td>
-                        <td class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.kota || '-'"></td>
-                        <td class="py-2 px-2 border border-slate-300 text-center align-top font-semibold"
+                        <td x-show="courierPrintCols.showGroup" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.groupName || '-'"></td>
+                        <td x-show="courierPrintCols.showSubgroup" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.subgroup || '-'"></td>
+                        <td x-show="courierPrintCols.showJabatan" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.jabatan || '-'"></td>
+                        <td x-show="courierPrintCols.showKota" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.kota || '-'"></td>
+                        <td x-show="courierPrintCols.showPhone" class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.delivery_phone || '-'"></td>
+                        <td x-show="courierPrintCols.showStatus" class="py-2 px-2 border border-slate-300 text-center align-top font-semibold"
                           x-text="it.guest.delivery_status === 'TERKIRIM' ? '✓ Terkirim' : 'Belum'"
                         ></td>
-                        <td class="py-2 px-2 border border-slate-300"></td>
+                        <td x-show="courierPrintCols.showParaf" class="py-2 px-2 border border-slate-300"></td>
                       </tr>
                     </template>
                   </tbody>

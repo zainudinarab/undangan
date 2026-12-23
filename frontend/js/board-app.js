@@ -61,6 +61,15 @@
       distributionSearch: '',
       posFilter: 'ALL', // 'ALL' | 'NO_ADDRESS' | 'NO_RESI' | 'WITH_RESI' | 'TERKIRIM'
       driverFilter: 'ALL',
+      courierPrintCols: {
+        showGroup: false,
+        showSubgroup: false,
+        showJabatan: false,
+        showKota: true,
+        showPhone: false,
+        showStatus: true,
+        showParaf: true,
+      },
       newDriverName: '',
       savedDrivers: (function () {
         try {
