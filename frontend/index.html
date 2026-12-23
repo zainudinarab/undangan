@@ -4222,10 +4222,22 @@
               <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Pengantar / Catatan (Opsional)</label>
               <input
                 type="text"
+                list="driverSuggestions"
                 x-model="deliveryForm.delivery_note"
                 placeholder="Nama pengantar / patokan"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none"
               />
+              <div x-show="rumahDrivers().length > 0" class="flex flex-wrap gap-1 mt-1.5">
+                <template x-for="drv in rumahDrivers()" :key="'sing-drv-' + drv">
+                  <button
+                    type="button"
+                    @click="deliveryForm.delivery_note = drv"
+                    class="px-2 py-0.5 rounded-md text-[11px] font-semibold border transition cursor-pointer"
+                    :class="deliveryForm.delivery_note === drv ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'"
+                    x-text="drv"
+                  ></button>
+                </template>
+              </div>
             </div>
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">No. HP / WA (Opsional)</label>
@@ -4647,14 +4659,34 @@
           </select>
         </div>
 
-        <div x-show="selectedBulkForm.delivery_method === 'KIRIM_RUMAH'">
+        <div x-show="selectedBulkForm.delivery_method === 'KIRIM_RUMAH'" class="space-y-2">
           <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nama Pengantar / Kurir Rumah (Opsional)</label>
           <input
             type="text"
+            list="driverSuggestions"
             x-model="selectedBulkForm.delivery_note"
-            placeholder="Contoh: Tim Kurir Putra / Pak Ahmad"
+            placeholder="Pilih dari daftar di bawah atau ketik baru..."
             class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none"
           />
+          <div x-show="rumahDrivers().length > 0" class="space-y-1">
+            <span class="text-[11px] font-medium text-slate-500">Pilih Pengantar yang Sudah Ada:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <template x-for="drv in rumahDrivers()" :key="'bulk-drv-' + drv">
+                <button
+                  type="button"
+                  @click="selectedBulkForm.delivery_note = drv"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer"
+                  :class="selectedBulkForm.delivery_note === drv ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'"
+                  x-text="drv"
+                ></button>
+              </template>
+            </div>
+          </div>
+          <datalist id="driverSuggestions">
+            <template x-for="drv in rumahDrivers()" :key="'dl-drv-' + drv">
+              <option :value="drv"></option>
+            </template>
+          </datalist>
         </div>
 
         <div x-show="selectedBulkForm.delivery_method === 'KIRIM_POS'">

@@ -2050,13 +2050,21 @@
         var idSet = {};
         var readCids = [];
         if (guestIds) {
+          var hasMissingIndex = false;
           guestIds.forEach(function (id) {
             idSet[String(id)] = true;
             var cid = meta.guest_chunks && meta.guest_chunks[String(id)];
-            if (cid) readCids.push(cid);
+            if (cid) {
+              readCids.push(cid);
+            } else {
+              hasMissingIndex = true;
+            }
           });
+          if (hasMissingIndex && Array.isArray(meta.chunk_ids)) {
+            readCids = meta.chunk_ids.slice();
+          }
         } else {
-          readCids = chunkIdsForGroup(meta, groupId);
+          readCids = Array.isArray(meta.chunk_ids) ? meta.chunk_ids.slice() : chunkIdsForGroup(meta, groupId);
         }
 
         return {
@@ -2107,9 +2115,15 @@
       var nowIso = new Date().toISOString();
 
       return await runChunkMutation(function (meta) {
+        var hasMissingIndex = false;
         var readCids = ids.map(function (id) {
-          return meta.guest_chunks && meta.guest_chunks[String(id)];
+          var cid = meta.guest_chunks && meta.guest_chunks[String(id)];
+          if (!cid) hasMissingIndex = true;
+          return cid;
         }).filter(Boolean);
+        if (hasMissingIndex && Array.isArray(meta.chunk_ids)) {
+          readCids = meta.chunk_ids.slice();
+        }
 
         return {
           chunkIds: readCids,
@@ -2276,9 +2290,15 @@
       var nowIso = new Date().toISOString();
 
       return await runChunkMutation(function (meta) {
+        var hasMissingIndex = false;
         var readCids = ids.map(function (id) {
-          return meta.guest_chunks && meta.guest_chunks[String(id)];
+          var cid = meta.guest_chunks && meta.guest_chunks[String(id)];
+          if (!cid) hasMissingIndex = true;
+          return cid;
         }).filter(Boolean);
+        if (hasMissingIndex && Array.isArray(meta.chunk_ids)) {
+          readCids = meta.chunk_ids.slice();
+        }
         return {
           chunkIds: readCids,
           includeTrash: true,
@@ -2330,9 +2350,15 @@
       var nowIso = new Date().toISOString();
 
       return await runChunkMutation(function (meta) {
+        var hasMissingIndex = false;
         var readCids = ids.map(function (id) {
-          return meta.guest_chunks && meta.guest_chunks[String(id)];
+          var cid = meta.guest_chunks && meta.guest_chunks[String(id)];
+          if (!cid) hasMissingIndex = true;
+          return cid;
         }).filter(Boolean);
+        if (hasMissingIndex && Array.isArray(meta.chunk_ids)) {
+          readCids = meta.chunk_ids.slice();
+        }
         return {
           chunkIds: readCids,
           apply: function (ctx) {
