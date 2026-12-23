@@ -1640,8 +1640,8 @@
                   <thead>
                     <tr class="border-b border-slate-400 bg-slate-50 text-left">
                       <th class="py-1.5 px-1.5 border border-slate-300 w-8 text-center">No</th>
-                      <th class="py-1.5 px-2 border border-slate-300">Nama Tamu &amp; Instansi</th>
-                      <th class="py-1.5 px-2 border border-slate-300">Kota / Alamat &amp; HP</th>
+                      <th class="py-1.5 px-2 border border-slate-300">Nama Tamu</th>
+                      <th class="py-1.5 px-2 border border-slate-300 w-40">Kota</th>
                       <th class="py-1.5 px-2 border border-slate-300 w-24 text-center">Status</th>
                       <th class="py-1.5 px-2 border border-slate-300 w-28 text-center">Paraf Penerima</th>
                     </tr>
@@ -1652,12 +1652,8 @@
                         <td class="py-2 px-1.5 border border-slate-300 text-slate-600 text-center align-top" x-text="idx + 1"></td>
                         <td class="py-2 px-2 border border-slate-300 align-top">
                           <div class="font-semibold text-slate-900" x-text="it.guest.name"></div>
-                          <div class="text-[10px] text-slate-600" x-text="it.groupName + (it.guest.subgroup ? ' · ' + it.guest.subgroup : '') + (it.guest.jabatan ? ' · ' + it.guest.jabatan : '')"></div>
                         </td>
-                        <td class="py-2 px-2 border border-slate-300 text-slate-700 align-top">
-                          <div x-text="(it.guest.kota ? it.guest.kota + ' — ' : '') + (it.guest.delivery_address || 'Kurir sudah mengetahui rumah')"></div>
-                          <div x-show="it.guest.delivery_phone" class="font-semibold text-[11px]" x-text="'HP: ' + it.guest.delivery_phone"></div>
-                        </td>
+                        <td class="py-2 px-2 border border-slate-300 text-slate-700 align-top" x-text="it.guest.kota || '-'"></td>
                         <td class="py-2 px-2 border border-slate-300 text-center align-top font-semibold"
                           x-text="it.guest.delivery_status === 'TERKIRIM' ? '✓ Terkirim' : 'Belum'"
                         ></td>
