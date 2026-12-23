@@ -2364,14 +2364,24 @@
               @change="resetLabel103Selection(true)"
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
             >
-              <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
-              <option value="INVITED_UNPRINTED" x-text="'Tamu Diundang (Belum Cetak) — Sesi ' + sessionLabel(activeSession)"></option>
-              <option value="ALL_INVITED">Semua Sesi — Tamu Diundang</option>
-              <option value="ALL_UNPRINTED">Semua Sesi — Diundang (Belum Cetak)</option>
-              <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
-              <option value="GROUP">Pilih Instansi &amp; Sub-Instansi</option>
+              <option value="ALL_INVITED">Semua Sesi</option>
+              <option value="SESSION_ALL">Per Sesi</option>
+              <option value="GROUP">Per Instansi &amp; Sub-Instansi</option>
               <option value="PRINT_BATCH">Cetak Ulang per Kloter Cetak</option>
               <option value="KIRIM_POS">Distribusi: Kirim Pos</option>
+            </select>
+          </div>
+
+          <div x-show="label103Config.source === 'SESSION_ALL'">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Pilih Sesi</label>
+            <select
+              x-model="label103Config.session"
+              @change="resetLabel103Selection(true)"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
+            >
+              <template x-for="ses in sessions" :key="'l103-ses-' + ses.id">
+                <option :value="ses.id" x-text="ses.label"></option>
+              </template>
             </select>
           </div>
 
@@ -2402,19 +2412,52 @@
                 </template>
               </select>
             </div>
-            <div x-show="label103SubgroupsForSelectedGroup().length > 0">
-              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Sub-Instansi / Sub-Bagian</label>
-              <select
-                x-model="label103Config.subgroup"
-                @change="resetLabel103Selection(true)"
-                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 outline-none"
-              >
-                <option value="">Semua Sub-Bagian</option>
+            <div x-show="label103SubgroupsForSelectedGroup().length > 0" class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  Sub-Instansi
+                  <span
+                    class="text-[11px] font-normal normal-case text-slate-500"
+                    x-text="'(' + (Array.isArray(label103Config.selectedSubgroups) ? label103Config.selectedSubgroups.length : label103SubgroupsForSelectedGroup().length) + '/' + label103SubgroupsForSelectedGroup().length + ')'"
+                  ></span>
+                </label>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    @click="label103SetAllSubgroups(true)"
+                    class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                  >
+                    Semua
+                  </button>
+                  <button
+                    type="button"
+                    @click="label103SetAllSubgroups(false)"
+                    class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-pointer"
+                  >
+                    Kosong
+                  </button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
                 <template x-for="sub in label103SubgroupsForSelectedGroup()" :key="'l103-sub-' + sub">
-                  <option :value="sub" x-text="sub"></option>
+                  <label
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition"
+                    :class="label103IsSubgroupChecked(sub) ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-500'"
+                  >
+                    <input
+                      type="checkbox"
+                      :checked="label103IsSubgroupChecked(sub)"
+                      @change="label103ToggleSubgroup(sub)"
+                      class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span x-text="sub"></span>
+                  </label>
                 </template>
-              </select>
+              </div>
             </div>
+          </div>
+
+          <div x-show="label103Config.source !== 'PRINT_BATCH'" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
             <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
@@ -2422,7 +2465,16 @@
                 @change="resetLabel103Selection(true)"
                 class="rounded border-slate-300 text-emerald-600"
               />
-              <span>Hanya tampilkan tamu yang sudah <strong>Diundang</strong></span>
+              <span>Hanya yang sudah <strong>Diundang</strong></span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                x-model="label103Config.unprintedOnly"
+                @change="resetLabel103Selection(true)"
+                class="rounded border-slate-300 text-emerald-600"
+              />
+              <span>Hanya yang <strong>Belum Tercetak</strong></span>
             </label>
           </div>
 
