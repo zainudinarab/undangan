@@ -156,7 +156,8 @@
       printedBulkUpdating: false,
       printingAbsensi: false,
       absensiConfig: {
-        source: 'PRINT_BATCH', // 'PRINT_BATCH' | 'INVITED_SESSION' | 'ALL_INVITED' | 'GROUP' | 'MULTI_GROUP' | 'SESSION_ALL'
+        source: 'PRINT_BATCH', // 'ALL_INVITED' | 'SESSION_ALL' | 'MULTI_GROUP' | 'PRINT_BATCH' (legacy: 'INVITED_SESSION' | 'GROUP')
+        session: '',
         printBatch: '',
         group_id: '',
         subgroup: '',
@@ -3640,6 +3641,9 @@
         if (!this.absensiConfig.printBatch && batches.length > 0) {
           this.absensiConfig.printBatch = String(batches[batches.length - 1].batch);
         }
+        if (!this.absensiConfig.session) {
+          this.absensiConfig.session = this.activeSession || 'sabtu_pagi';
+        }
         if (!this.absensiConfig.group_id && this.groups.length > 0) {
           var firstInSes = this.groups.find(function (g) {
             return g.session === this.activeSession;
@@ -3724,13 +3728,21 @@
         if (!groupId) return EMPTY_ARRAY;
         var seen = {};
         var list = [];
+        var hasEmpty = false;
         (this.guests || []).forEach(function (g) {
           if (g.group_id !== groupId) return;
           var sub = (g.subgroup || '').trim();
-          if (!sub || seen[sub]) return;
+          if (!sub) {
+            hasEmpty = true;
+            return;
+          }
+          if (seen[sub]) return;
           seen[sub] = true;
           list.push(sub);
         });
+        if (list.length > 0 && hasEmpty) {
+          list.push('');
+        }
         return list;
       },
 
@@ -3810,7 +3822,8 @@
           }
         } else if (src === 'ALL_INVITED') {
           list = (this.guests || []).filter(function (g) {
-            return Boolean(g.is_invited);
+            if (cfg.groupInvitedOnly && !g.is_invited) return false;
+            return true;
           });
         } else if (src === 'GROUP') {
           if (cfg.group_id) {
@@ -3837,15 +3850,17 @@
             return true;
           });
         } else {
+          var targetSession = src === 'SESSION_ALL' ? (cfg.session || self.activeSession) : self.activeSession;
           var sessionGroupIds = {};
           (this.groups || []).forEach(function (grp) {
-            if (grp.session === self.activeSession) {
+            if (grp.session === targetSession) {
               sessionGroupIds[grp.id] = true;
             }
           });
           list = (this.guests || []).filter(function (g) {
             if (!sessionGroupIds[g.group_id]) return false;
             if (src === 'INVITED_SESSION') return Boolean(g.is_invited);
+            if (cfg.groupInvitedOnly && !g.is_invited) return false;
             return true;
           });
         }
@@ -3958,12 +3973,17 @@
         if (cfg.source === 'PRINT_BATCH' && cfg.printBatch) {
           return 'Kloter Cetak #' + cfg.printBatch;
         }
-        if (cfg.source === 'ALL_INVITED') return 'Semua Sesi — Tamu Diundang';
+        if (cfg.source === 'ALL_INVITED') {
+          return cfg.groupInvitedOnly ? 'Semua Sesi — Tamu Diundang' : 'Semua Sesi — Semua Tamu';
+        }
         if (cfg.source === 'INVITED_SESSION') {
           return 'Tamu Diundang — Sesi ' + this.sessionLabel(this.activeSession);
         }
         if (cfg.source === 'SESSION_ALL') {
-          return 'Semua Tamu — Sesi ' + this.sessionLabel(this.activeSession);
+          return (
+            (cfg.groupInvitedOnly ? 'Tamu Diundang — Sesi ' : 'Semua Tamu — Sesi ') +
+            this.sessionLabel(cfg.session || this.activeSession)
+          );
         }
         if (cfg.source === 'MULTI_GROUP') {
           var sesCount = (cfg.selectedSessions || []).length;

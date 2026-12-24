@@ -3353,12 +3353,22 @@
                   @change="if ($event.target.value === 'MULTI_GROUP') initAbsensiMultiSelection()"
                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-indigo-500"
                 >
+                  <option value="ALL_INVITED">Semua Sesi</option>
+                  <option value="SESSION_ALL">Per Sesi</option>
+                  <option value="MULTI_GROUP">Per Instansi &amp; Sub-Instansi</option>
                   <option value="PRINT_BATCH">Per Kloter Cetak</option>
-                  <option value="INVITED_SESSION" x-text="'Tamu Diundang — Sesi ' + sessionLabel(activeSession)"></option>
-                  <option value="ALL_INVITED">Semua Sesi — Tamu Diundang</option>
-                  <option value="GROUP">Pilih Instansi &amp; Sub-Instansi</option>
-                  <option value="MULTI_GROUP">Semua / Pilih Banyak Instansi (Lintas Sesi)</option>
-                  <option value="SESSION_ALL" x-text="'Semua Tamu — Sesi ' + sessionLabel(activeSession)"></option>
+                </select>
+              </div>
+
+              <div x-show="absensiConfig.source === 'SESSION_ALL'">
+                <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Pilih Sesi</label>
+                <select
+                  x-model="absensiConfig.session"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-indigo-500"
+                >
+                  <template x-for="ses in sessions" :key="'ab-ses-' + ses.id">
+                    <option :value="ses.id" x-text="ses.label"></option>
+                  </template>
                 </select>
               </div>
 
@@ -3479,14 +3489,15 @@
                         </div>
                       </div>
                       <div class="flex flex-wrap gap-1.5">
-                        <template x-for="sub in absensiSubgroupsForGroup(grp.id)" :key="'ab-msub-' + grp.id + '-' + sub">
+                        <template x-for="sub in absensiSubgroupsForGroup(grp.id)" :key="'ab-msub-' + grp.id + '-' + (sub || '__empty__')">
                           <label class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] cursor-pointer transition"
-                            :class="absensiIsSubgroupChecked(grp.id, sub) ? 'bg-indigo-50 border-indigo-300 text-indigo-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-500'">
+                            :class="absensiIsSubgroupChecked(grp.id, sub) ? 'bg-indigo-50 border-indigo-300 text-indigo-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-500'"
+                            :title="sub ? sub : 'Tamu tanpa sub-instansi'">
                             <input type="checkbox"
                               :checked="absensiIsSubgroupChecked(grp.id, sub)"
                               @change="absensiToggleMultiSubgroup(grp.id, sub)"
                               class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                            <span x-text="sub"></span>
+                            <span x-text="sub || 'Lainnya'"></span>
                           </label>
                         </template>
                       </div>
@@ -3553,7 +3564,7 @@
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
               <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-                <label x-show="absensiConfig.source === 'GROUP' || absensiConfig.source === 'MULTI_GROUP'" class="flex items-center gap-1.5 cursor-pointer">
+                <label x-show="absensiConfig.source !== 'PRINT_BATCH'" class="flex items-center gap-1.5 cursor-pointer">
                   <input type="checkbox" x-model="absensiConfig.groupInvitedOnly" class="rounded border-slate-300 text-indigo-600" />
                   <span>Hanya yang <strong>Diundang</strong></span>
                 </label>
